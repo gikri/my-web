@@ -10,13 +10,14 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@google-analytics/data": "^5.2.1",
     "@gsap/react": "^2.1.2",
     "@next/third-parties": "^15.3.1",
     "@react-three/drei": "^10.0.3",
     "@react-three/fiber": "^9.0.4",
     "@types/three": "^0.173.0",
     "gsap": "^3.12.7",
-    "next": "15.5.7",
+    "next": "^15.5.13",
     "react": "^19.0.0",
     "react-device-detect": "^2.2.3",
     "react-dom": "^19.0.0",
