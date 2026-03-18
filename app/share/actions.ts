@@ -1,13 +1,18 @@
 'use server';
 
 import { v4 as uuidv4 } from 'uuid';
-import { writeFile, readdir, unlink, stat } from 'fs/promises';
+import { writeFile, readdir, unlink, stat, mkdir } from 'fs/promises';
 import { join } from 'path';
 
 const MAX_FILES = 3;
 
 async function ensureUploadDir() {
   const uploadDir = join(process.cwd(), 'uploads');
+  try {
+      await mkdir(uploadDir, { recursive: true });
+  } catch {
+      // Ignore errors if directory already exists
+  }
   return uploadDir;
 }
 
