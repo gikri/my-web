@@ -46,14 +46,13 @@ export const ScrollHint = () => {
     }
   }, [showScrollHint]);
 
-  const svgSrc = hintText === 'PAN' ? 'icons/chevrons-left-right.svg' : 'icons/chevrons-up-down.svg';
+  const svgSrc = hintText === 'PAN' ? '/icons/chevrons-left-right.svg' : '/icons/chevrons-up-down.svg';
 
   return (
-    <div className="fixed w-full bottom-5 scroll-hint" style={{ opacity: 0 }}>
-      <div className="flex items-center justify-center animate-pulse">
-        { showScrollHint }
-        <Image src={svgSrc} width={18} height={18} alt="night mode" loading="lazy" />
-        <span className="text-white">{hintText}</span>
+    <div className="fixed w-full bottom-5 scroll-hint pointer-events-none" style={{ opacity: 0, zIndex: 10 }}>
+      <div className="flex items-center justify-center gap-1 animate-pulse">
+        <Image src={svgSrc} width={18} height={18} alt="scroll hint" loading="lazy" />
+        <span className="text-white text-xs font-semibold tracking-widest">{hintText}</span>
       </div>
     </div>
   );

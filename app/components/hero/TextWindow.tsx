@@ -20,7 +20,7 @@ const TextWindow = () => {
   });
 
   const fontProps = {
-    font: "./soria-font.ttf",
+    font: "/soria-font.ttf",
   };
 
   return (

@@ -30,7 +30,7 @@ const FooterLinkItem = ({ link }: { link: FooterLink }) => {
   };
 
   const fontProps = {
-    font: "./Vercetti-Regular.woff",
+    font: "/Vercetti-Regular.woff",
     fontSize: 0.2,
     color: 'white',
     onPointerOver,
@@ -40,8 +40,9 @@ const FooterLinkItem = ({ link }: { link: FooterLink }) => {
   };
 
   useEffect(() => {
-    if (!document.getElementById(`footer-link-${link.name}`)) {
-      const hoverDiv = document.createElement('div');
+    let hoverDiv = document.getElementById(`footer-link-${link.name}`);
+    if (!hoverDiv) {
+      hoverDiv = document.createElement('div');
       hoverDiv.id = `footer-link-${link.name}`;
       hoverDiv.textContent = link.hoverText ?? link.name.toUpperCase();
       hoverDiv.style.position = 'fixed';
@@ -53,7 +54,12 @@ const FooterLinkItem = ({ link }: { link: FooterLink }) => {
       hoverDiv.style.pointerEvents = 'none';
       document.body.appendChild(hoverDiv);
     }
-  }, [])
+
+    return () => {
+      const el = document.getElementById(`footer-link-${link.name}`);
+      if (el) el.remove();
+    };
+  }, [link.name, link.hoverText]);
 
   useEffect(() => {
     if (isMobile) return

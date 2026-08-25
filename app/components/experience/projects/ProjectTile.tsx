@@ -26,19 +26,19 @@ const ProjectTile = ({ project, index, middleIndex, position, rotation, activeId
   const isProjectSectionActive = usePortalStore((state) => state.activePortalId === "projects");
 
   const titleProps = useMemo(() => ({
-    font: "./soria-font.ttf",
+    font: "/soria-font.ttf",
     color: "black",
   }), []);
 
   const subtitleProps: Partial<TextProps> = useMemo(() => ({
-    font: "./Vercetti-Regular.woff",
+    font: "/Vercetti-Regular.woff",
     color: "black",
     anchorX: "left",
     anchorY: "top",
   }), []);
 
   const koreanFontProps: Partial<TextProps> = useMemo(() => ({
-    font: "./Cafe24Oneprettynight-v2.0.woff",
+    font: "/Cafe24Oneprettynight-v2.0.woff",
     color: "black",
     anchorX: "left",
     anchorY: "top",

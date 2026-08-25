@@ -26,13 +26,13 @@ type GLTFResult = GLTF & {
 }
 
 export function SpaceBoi(props: JSX.IntrinsicElements['group']) {
-  const { nodes, materials } = useGLTF('models/space_boi-transformed.glb', true) as GLTFResult
+  const { nodes, materials } = useGLTF('/models/space_boi-transformed.glb', true) as GLTFResult
   return (
     <group {...props} dispose={null}>
-      <mesh castShadow receiveShadow geometry={nodes.body_Material001_0.geometry} material={materials['Material.001']} rotation={[-Math.PI / 2, 0, 0]} />
-      <mesh castShadow receiveShadow geometry={nodes.body_Material002_0.geometry} material={materials['Material.002']} rotation={[-Math.PI / 2, 0, 0]} />
+      {nodes?.body_Material001_0 && <mesh castShadow receiveShadow geometry={nodes.body_Material001_0.geometry} material={materials['Material.001']} rotation={[-Math.PI / 2, 0, 0]} />}
+      {nodes?.body_Material002_0 && <mesh castShadow receiveShadow geometry={nodes.body_Material002_0.geometry} material={materials['Material.002']} rotation={[-Math.PI / 2, 0, 0]} />}
     </group>
   )
 }
 
-useGLTF.preload('models/space_boi-transformed.glb')
+useGLTF.preload('/models/space_boi-transformed.glb')

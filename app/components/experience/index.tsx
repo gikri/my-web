@@ -15,7 +15,7 @@ const Experience = () => {
   const isActive = usePortalStore((state) => !!state.activePortalId);
 
   const fontProps = {
-    font: "./soria-font.ttf",
+    font: "/soria-font.ttf",
     fontSize: 0.4,
     color: 'white',
   };

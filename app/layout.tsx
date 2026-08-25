@@ -72,8 +72,8 @@ export default function RootLayout({
         className={`${soriaFont.variable} ${vercettiFont.variable} ${cafe24Font.variable} font-sans antialiased`}
       >
         {children}
+        {/* <GoogleAnalytics gaId={'본인의 Google Analytics 추적 ID'}/> */}
       </body>
-      {/* <GoogleAnalytics gaId={'본인의 Google Analytics 추적 ID'}/> */}
     </html>
   );
 }

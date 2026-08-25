@@ -14,34 +14,49 @@ import TextWindow from "./TextWindow";
 const Hero = () => {
   const titleRef = useRef<THREE.Mesh>(null);
   const { progress } = useProgress();
+  const animatedRef = useRef(false);
+
+  const startAnimation = () => {
+    if (animatedRef.current || !titleRef.current) return;
+    animatedRef.current = true;
+    gsap.fromTo(
+      titleRef.current.position,
+      { y: -3 },
+      { y: 2, duration: 2, ease: "power3.out" }
+    );
+  };
 
   useEffect(() => {
-    if (progress === 100 && titleRef.current) {
-      gsap.fromTo(titleRef.current.position, {
-        y: -10,
-        duration: 1,
-        // delay: 1.5,
-      }, {
-        y: 0,
-        duration: 3
-      });
+    if (progress === 100) {
+      startAnimation();
     }
   }, [progress]);
 
+  useEffect(() => {
+    // 1.5초 후 강제 애니메이션 트리거 (진입 누락 방지)
+    const timer = setTimeout(() => {
+      startAnimation();
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   const fontProps = {
-    font: "./soria-font.ttf",
+    font: "/soria-font.ttf",
     fontSize: 1.2,
   };
 
   return (
     <>
-      <Text position={[0, 2, -10]} {...fontProps} ref={titleRef}>Hi, I am Gikri.</Text>
+      <Text position={[0, 2, -10]} {...fontProps} ref={titleRef}>
+        Hi, I am Gikri.
+      </Text>
       <StarsContainer />
-      <CloudContainer/>
+      <CloudContainer />
       <group position={[0, -25, 5.69]}>
-        <pointLight castShadow position={[1, 1, -2.5]} intensity={60} distance={10}/>
-        <WindowModel receiveShadow/>
-        <TextWindow/>
+        <pointLight castShadow position={[1, 1, -2.5]} intensity={60} distance={10} />
+        <WindowModel receiveShadow />
+        <TextWindow />
       </group>
     </>
   );

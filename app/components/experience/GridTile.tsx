@@ -129,7 +129,7 @@ const GridTile = (props: GridTileProps) => {
   }
 
   const fontProps: Partial<TextProps> = {
-    font: "./soria-font.ttf",
+    font: "/soria-font.ttf",
     maxWidth: 2,
     anchorX: 'center',
     anchorY: 'bottom',

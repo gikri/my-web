@@ -29,7 +29,7 @@ const WindowModel = (props: Partial<THREE.Object3D>) => {
   const handleRef = useRef<THREE.Mesh>(null);
   const windowRef = useRef<THREE.Mesh>(null);
 
-  const { nodes, materials } = useGLTF('models/window.glb', true ) as GLTFResult
+  const { nodes, materials } = useGLTF('/models/window.glb', true ) as GLTFResult
   const data = useScroll();
   useFrame(() => {
     const b = data.range(0.4, 0.1);
@@ -46,31 +46,39 @@ const WindowModel = (props: Partial<THREE.Object3D>) => {
   return (
     <group {...props} dispose={null}>
       <group rotation={[0, Math.PI, Math.PI]}>
-        <mesh
-          castShadow
-          receiveShadow
-          geometry={nodes['#WIN0003_Frame_#WIN0003_Textures_0'].geometry}
-          material={materials.WIN0003_Textures}
-        />
-        <group position={[0.441, -0.039, 0.082]}
-          ref={windowRef}>
+        {nodes?.['#WIN0003_Frame_#WIN0003_Textures_0'] && (
           <mesh
             castShadow
             receiveShadow
-            geometry={nodes['#WIN0003_Window_#WIN0003_Textures_0'].geometry}
-            material={materials.WIN0003_Textures}/>
-          <mesh ref={handleRef}
-            castShadow
-            receiveShadow
-            geometry={nodes['#WIN0003_Handle_#WIN0003_Textures_0'].geometry}
-            material={materials.WIN0003_Textures}
-            position={[-0.84, -0.018, 0.55]} />
+            geometry={nodes['#WIN0003_Frame_#WIN0003_Textures_0'].geometry}
+            material={materials?.WIN0003_Textures}
+          />
+        )}
+        <group position={[0.441, -0.039, 0.082]} ref={windowRef}>
+          {nodes?.['#WIN0003_Window_#WIN0003_Textures_0'] && (
+            <mesh
+              castShadow
+              receiveShadow
+              geometry={nodes['#WIN0003_Window_#WIN0003_Textures_0'].geometry}
+              material={materials?.WIN0003_Textures}
+            />
+          )}
+          {nodes?.['#WIN0003_Handle_#WIN0003_Textures_0'] && (
+            <mesh
+              ref={handleRef}
+              castShadow
+              receiveShadow
+              geometry={nodes['#WIN0003_Handle_#WIN0003_Textures_0'].geometry}
+              material={materials?.WIN0003_Textures}
+              position={[-0.84, -0.018, 0.55]}
+            />
+          )}
         </group>
       </group>
     </group>
   )
 }
 
-useGLTF.preload('models/window.glb');
+useGLTF.preload('/models/window.glb');
 
 export default WindowModel;

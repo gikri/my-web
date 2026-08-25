@@ -25,7 +25,7 @@ type GLTFResult = GLTF & {
 }
 
 export function NeedSomeSpace(props: JSX.IntrinsicElements['group']) {
-  const { nodes, materials } = useGLTF('models/need_some_space-transformed.glb', true) as GLTFResult
+  const { nodes, materials } = useGLTF('/models/need_some_space-transformed.glb', true) as GLTFResult
   return (
     <group {...props} dispose={null}>
       <points geometry={nodes.Object_2.geometry} material={materials['Scene_-_Root']} rotation={[-Math.PI / 2, 0, 0]} scale={0.013} />
@@ -33,4 +33,4 @@ export function NeedSomeSpace(props: JSX.IntrinsicElements['group']) {
   )
 }
 
-useGLTF.preload('models/need_some_space-transformed.glb')
+useGLTF.preload('/models/need_some_space-transformed.glb')
