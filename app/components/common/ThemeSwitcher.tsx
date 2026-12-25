@@ -9,7 +9,7 @@ export default function ThemeSwitcher() {
   }, [theme.color]);
 
   return (
-    <button className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 p-2.5 rounded-full hover:bg-white/10"
+    <button className="theme-switch"
       onClick={nextTheme} aria-label="어두운 테마" aria-pressed={theme.type === 'dark'}>
       <Image src="/icons/night-mode.svg" width={24} height={24} alt="" />
     </button>

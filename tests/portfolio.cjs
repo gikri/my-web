@@ -11,9 +11,17 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
     try {
       const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        deviceScaleFactor: 2,
+        userAgent: playwright.devices['iPhone 13'].userAgent,
         reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference',
       })
       const errors = []
+      const models = []
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname
+        if (path.endsWith('.glb')) models.push(path)
+      })
       page.on('pageerror', error => errors.push(error.message))
       if (mode === 'webgl1') {
         await page.addInitScript(() => {
@@ -42,11 +50,24 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
       assert.match(await phone.innerText(), /010-5176-7334/)
       assert.equal(await page.locator('canvas').count(), mode === '3d' ? 1 : 0)
       if (mode === '3d') {
+        assert.deepEqual(models, [])
         for (const label of ['경력', '프로젝트']) {
-          await page.getByRole('button', { name: label, exact: true }).click()
+          await page.getByRole('button', { name: label, exact: true }).tap()
           await page.locator('.close').waitFor()
+          await page.locator('[role="status"]').waitFor({ state: 'hidden' })
+          if (label === '경력') {
+            assert.deepEqual(models, ['/models/anime-class-room-mobile.glb'])
+            const timeline = page.locator('[aria-label="경력 스크롤"]')
+            await timeline.evaluate(el => el.scrollTop = el.scrollHeight)
+            await page.getByText('To Be Continued').waitFor()
+          } else {
+            assert.ok(models.includes('/models/space_boi-transformed.glb'))
+            await page.getByRole('button', { name: 'GNUBoard' }).tap()
+            await page.getByRole('link', { name: 'GitHub 프로필' }).waitFor()
+          }
           await page.keyboard.press('Escape')
           await page.locator('.close').waitFor({ state: 'detached' })
+          await phone.waitFor()
         }
         await page.getByText('목록 보기').click()
         await page.getByText('3D로 보기').click()

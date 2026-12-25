@@ -18,6 +18,15 @@ export function useWebGLSupport() {
   return supported;
 }
 
+export function Intro() {
+  return (
+    <header className="intro">
+      <h1>Gikri<span>.</span></h1>
+      <p>Frontend Engineer</p>
+    </header>
+  );
+}
+
 export function PortfolioList({ onStart }: { onStart?: () => void }) {
   return (
     <main className="min-h-dvh bg-[#083e62] px-6 py-12 text-white">
@@ -36,9 +45,9 @@ export function PortfolioList({ onStart }: { onStart?: () => void }) {
         </section>
         <section>
           <h2 className="font-serif text-4xl">Side Projects</h2>
-          {PROJECTS.map(({ title, date, url, subtext }) => (
+          {PROJECTS.map(({ title, date, subtext }) => (
             <article key={title} className="mt-7">
-              <h3 className="text-xl"><a className="underline underline-offset-4" href={url}>{title}</a> · {date}</h3>
+              <h3 className="text-xl">{title} · {date}</h3>
               <p className="mt-2 leading-relaxed">{subtext}</p>
             </article>
           ))}

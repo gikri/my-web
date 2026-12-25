@@ -64,7 +64,7 @@ type GLTFResult = GLTF & {
 }
 
 export function AnimeClassRoom(props: JSX.IntrinsicElements['group']) {
-  const { nodes, materials } = useGLTF('/models/anime_class_room.glb') as GLTFResult
+  const { nodes, materials } = useGLTF('/models/anime-class-room-mobile.glb') as GLTFResult
   return (
     <group {...props} dispose={null}>
       <group rotation={[-Math.PI / 2, 0, 0]}>

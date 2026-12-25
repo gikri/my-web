@@ -1,15 +1,19 @@
+import { useMemo } from "react";
 
-import { useThemeStore } from "@/app/stores";
-import { Stars } from "@react-three/drei";
-
-const StarsContainer = () => {
-  const isDarkTheme = useThemeStore((state) => state.theme.type === 'dark');
-
-  if (!isDarkTheme) return null;
-
+// One draw call for the stars beyond the doorway.
+export default function Stars() {
+  const positions = useMemo(() => Float32Array.from({ length: 1800 }, (_, i) => {
+    const n = Math.sin((i + 1) * 41.37) * 43758.5453;
+    const t = n - Math.floor(n);
+    if (i % 3 === 2) return -1.5 - t * 14;
+    return (t - 0.5) * (i % 3 === 0 ? 24 : 14);
+  }), []);
   return (
-    <Stars radius={200} depth={100} count={5000} factor={10} saturation={10} fade={true} speed={1} />
+    <points>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial color="#fff9e9" size={0.021} transparent opacity={0.72} depthWrite={false} />
+    </points>
   );
-};
-
-export default StarsContainer;
+}

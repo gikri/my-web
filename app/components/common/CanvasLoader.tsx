@@ -1,36 +1,33 @@
 'use client';
 
-import { ScrollControls, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePortalStore, useScrollStore, useThemeStore } from "@stores";
-import Footer from "../footer";
+import Experience from "../experience";
+import Projects, { ProjectMenu } from "../experience/projects";
+import Work, { Timeline } from "../experience/work";
+import Hero from "../hero";
 import Preloader from "./Preloader";
 import ProgressLoader from "./ProgressLoader";
-import { ScrollHint } from "./ScrollHint";
+import ScrollWrapper from "./ScrollWrapper";
 import ThemeSwitcher from "./ThemeSwitcher";
-import { PortfolioList, SceneBoundary, useWebGLSupport } from "./WebGLCheck";
+import { Intro } from "./WebGLCheck";
 
 useGLTF.setDecoderPath("/draco/");
 
-function Intro({ visible = true }: { visible?: boolean }) {
-  return (
-    <header className={`intro pointer-events-none absolute inset-x-0 z-10 text-center transition-opacity duration-300 ${visible ? "" : "opacity-0"}`}>
-      <h1 className="font-serif leading-none">Hi, I am Gikri.</h1>
-      <p className="mt-3 text-lg tracking-wide sm:text-2xl">Frontend Engineer</p>
-    </header>
-  );
-}
-
-function Scene({ children, onList }: { children: React.ReactNode; onList: () => void }) {
-  const [ready, setReady] = useState(false);
-  const onReady = useCallback(() => setReady(true), []);
-  const backgroundColor = useThemeStore(state => state.theme.color);
+export default function Scene({ onList }: { onList: () => void }) {
   const portal = usePortalStore(state => state.activePortalId);
-  const openPortal = usePortalStore(state => state.setActivePortal);
-  const atTop = useScrollStore(state => state.scrollProgress === 0);
-  const atEnd = useScrollStore(state => state.scrollProgress === 1);
-  const setProgress = useScrollStore(state => state.setScrollProgress);
+  const setPortal = usePortalStore(state => state.setActivePortal);
+  const dark = useThemeStore(state => state.theme.type === 'dark');
+  const [loaded, setLoaded] = useState<string>();
+  const [index, setIndex] = useState(0);
+  const current = portal ?? "sky";
+  const ready = current === loaded;
+  const onReady = useCallback(() => setLoaded(current), [current]);
+  const scroll = useRef<HTMLDivElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const gallery = useScrollStore(state => state.scrollProgress > 0.76);
 
   useEffect(() => {
     if (ready) return;
@@ -38,67 +35,56 @@ function Scene({ children, onList }: { children: React.ReactNode; onList: () => 
     return () => window.clearTimeout(timer);
   }, [ready, onList]);
 
+  useEffect(() => {
+    if (!portal) return;
+    close.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPortal(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      setIndex(0);
+      scroll.current?.focus({ preventScroll: true });
+    };
+  }, [portal, setPortal]);
+
+  useEffect(() => () => {
+    usePortalStore.getState().setActivePortal(null);
+    useScrollStore.getState().setScrollProgress(0);
+  }, []);
+
+  const goTo = (end: boolean) => {
+    const el = scroll.current;
+    el?.scrollTo({ top: end ? el.scrollHeight : 0, behavior: "smooth" });
+  };
+
   return (
-    <main className="portfolio relative isolate overflow-hidden" style={{ backgroundColor }}>
-      <Canvas className="base-canvas" dpr={[1, 1.5]}>
-        <Suspense fallback={null}>
-          <ambientLight intensity={0.5} />
-          <ScrollControls pages={4} damping={0.25} style={{ zIndex: 1 }}>
-            {children}
-            <Preloader onReady={onReady} onLost={onList} />
-          </ScrollControls>
+    <main className={`portfolio ${dark ? "night" : ""} ${current} ${gallery ? "at-end" : ""}`}>
+      <Canvas className="base-canvas" frameloop="demand" dpr={[1, 1.5]}
+        camera={{ position: [0, 0, 7], fov: 42, near: 0.04, far: 150 }}>
+        <Suspense key={current} fallback={null}>
+          {portal === 'work' ? <Work index={index} /> :
+            portal === 'projects' ? <Projects index={index} /> : <Hero />}
+          <Preloader onReady={onReady} onLost={onList} />
         </Suspense>
       </Canvas>
-      {!portal && <>
-        <button onClick={onList} className="absolute left-4 top-4 z-10 min-h-11 px-3 text-sm hover:underline sm:left-6 sm:top-6">목록 보기</button>
-        <ThemeSwitcher />
-        <Intro visible={atTop} />
-        {atEnd && <>
-          <nav className="gallery-nav absolute inset-x-0 z-10 flex justify-center gap-12" aria-label="포트폴리오">
-            <button onClick={() => openPortal('work')}>경력</button>
-            <button onClick={() => openPortal('projects')}>프로젝트</button>
-          </nav>
-          <div className="contacts absolute inset-x-4 z-10"><Footer /></div>
-        </>}
+      <ScrollWrapper ref={scroll} hidden={!!portal} onEnter={() => goTo(true)} />
+      {!portal ? <>
+        <nav className="site-tools" aria-label="화면 설정">
+          <button className="list-link" onClick={onList}>목록 보기</button>
+          <ThemeSwitcher />
+        </nav>
+        <Intro />
+        {gallery ? <Experience onBack={() => goTo(false)} /> :
+          ready && <button className="scroll-hint" onClick={() => goTo(true)}>공간 둘러보기<span aria-hidden>↓</span></button>}
+      </> : <>
+        <button className="close" ref={close} onClick={() => setPortal(null)} aria-label="닫기">닫기</button>
+        {ready && (portal === "work" ?
+          <Timeline index={index} onChange={setIndex} /> :
+          <ProjectMenu index={index} onChange={setIndex} />)}
       </>}
-      {portal === "work" && (
-        <div tabIndex={0} role="region" aria-label="경력 스크롤"
-          className="absolute inset-0 z-[2] overflow-y-auto overscroll-contain"
-          onScroll={({ currentTarget: el }) => {
-            const range = el.scrollHeight - el.clientHeight;
-            setProgress(range > 0 ? Math.min(1, Math.max(0, el.scrollTop / range)) : 0);
-          }}>
-          <div className="h-[300%]" />
-        </div>
-      )}
-      {ready ? <ScrollHint /> : <ProgressLoader />}
+      {!ready && <ProgressLoader />}
     </main>
   );
-}
-
-export default function CanvasLoader({ children }: { children: React.ReactNode }) {
-  const supported = useWebGLSupport();
-  const [list, setList] = useState<boolean | null>(null);
-  const showList = useCallback(() => setList(true), []);
-  useEffect(() => {
-    if (list) {
-      usePortalStore.getState().setActivePortal(null);
-      useScrollStore.getState().setScrollProgress(0);
-    }
-  }, [list]);
-  useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setList(preference.matches);
-    sync();
-    preference.addEventListener?.('change', sync);
-    return () => preference.removeEventListener?.('change', sync);
-  }, []);
-  if (supported === null || list === null) return (
-    <main className="portfolio relative text-center">
-      <Intro />
-      <noscript><div className="contacts absolute inset-x-4 z-10"><Footer /></div></noscript>
-    </main>
-  );
-  if (!supported || list) return <PortfolioList onStart={supported ? () => setList(false) : undefined} />;
-  return <SceneBoundary><Scene onList={showList}>{children}</Scene></SceneBoundary>;
 }
