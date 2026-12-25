@@ -65,7 +65,7 @@ export default function Scene({ onList }: { onList: () => void }) {
         camera={{ position: [0, 0, 7], fov: 42, near: 0.04, far: 150 }}>
         <Suspense key={current} fallback={null}>
           {portal === 'work' ? <Work index={index} /> :
-            portal === 'projects' ? <Projects index={index} /> : <Hero />}
+            portal === 'projects' ? <Projects /> : <Hero />}
           <Preloader onReady={onReady} onLost={onList} />
         </Suspense>
       </Canvas>
@@ -82,7 +82,7 @@ export default function Scene({ onList }: { onList: () => void }) {
         <button className="close" ref={close} onClick={() => setPortal(null)} aria-label="닫기">닫기</button>
         {ready && (portal === "work" ?
           <Timeline index={index} onChange={setIndex} /> :
-          <ProjectMenu index={index} onChange={setIndex} />)}
+          <ProjectMenu />)}
       </>}
       {!ready && <ProgressLoader />}
     </main>

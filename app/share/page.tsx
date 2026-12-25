@@ -164,7 +164,7 @@ export default function SharePage() {
   }
 
   return (
-    <div className="min-h-screen min-h-dvh bg-gray-950 text-white p-4 md:p-8 xl:p-20 font-[family-name:var(--font-cafe24)] flex flex-col items-center justify-center">
+    <div className="min-h-screen min-h-dvh bg-gray-950 text-white p-4 md:p-8 xl:p-20 flex flex-col items-center justify-center">
       <main className="w-full max-w-5xl bg-white/5 backdrop-blur-lg border border-white/10 p-8 rounded-3xl shadow-2xl flex flex-col gap-8">
         
         <section>

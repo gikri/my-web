@@ -8,16 +8,6 @@ const soriaFont = localFont({
   variable: "--font-soria",
 });
 
-const vercettiFont = localFont({
-  src: "../public/Vercetti-Regular.woff",
-  variable: "--font-vercetti",
-});
-
-const cafe24Font = localFont({
-  src: "../public/Cafe24Oneprettynight-v2.0.woff2",
-  variable: "--font-cafe24",
-});
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://gikri.shop"),
   manifest: "/manifest.json",
@@ -67,9 +57,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className="overscroll-y-none">
-      <body
-        className={`${soriaFont.variable} ${vercettiFont.variable} ${cafe24Font.variable} font-sans antialiased`}
-      >
+      <body className={`${soriaFont.variable} font-sans antialiased`}>
         {children}
         {/* <GoogleAnalytics gaId={'본인의 Google Analytics 추적 ID'}/> */}
       </body>

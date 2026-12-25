@@ -40,15 +40,19 @@ export function PortfolioList({ onStart }: { onStart?: () => void }) {
         <section>
           <h2 className="font-serif text-4xl">Work and Education</h2>
           {WORK_TIMELINE.map(({ year, title, subtitle }) => (
-            <p key={year + title} className="mt-4"><span className="mr-5">{year}</span>{title} · {subtitle}</p>
+            <p key={year + title} className="mt-4 grid grid-cols-[4.5ch_1fr] items-baseline gap-x-4">
+              <span>{year}</span>
+              <span>{title} · {subtitle}</span>
+            </p>
           ))}
         </section>
         <section>
-          <h2 className="font-serif text-4xl">Side Projects</h2>
-          {PROJECTS.map(({ title, date, subtext }) => (
-            <article key={title} className="mt-7">
-              <h3 className="text-xl">{title} · {date}</h3>
-              <p className="mt-2 leading-relaxed">{subtext}</p>
+          <h2 className="font-serif text-4xl">Projects</h2>
+          {PROJECTS.map(({ title, category, subtext, stack }) => (
+            <article key={title} className="mt-7 border-t border-white/20 pt-5">
+              <h3 className="text-xl font-semibold">{title} <span className="ml-2 text-sm font-normal">{category}</span></h3>
+              <p className="mt-2 break-keep leading-relaxed">{subtext}</p>
+              <p className="mt-2 text-sm text-amber-200">{stack}</p>
             </article>
           ))}
         </section>

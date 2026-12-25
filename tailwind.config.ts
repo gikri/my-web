@@ -13,8 +13,8 @@ export default {
         foreground: "var(--foreground)",
       },
       fontFamily: {
-        serif: ['var(--font-soria)'],
-        sans: ['var(--font-vercetti)'],
+        serif: ['var(--font-soria)', 'serif'],
+        sans: ['system-ui', '"Apple SD Gothic Neo"', '"Malgun Gothic"', '"Noto Sans KR"', 'sans-serif'],
       }
     },
   },
