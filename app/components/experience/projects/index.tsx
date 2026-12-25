@@ -1,74 +1,73 @@
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
-import { MathUtils } from "three";
-import { FOOTER_LINKS, PROJECTS } from "@constants";
+import { useScroll } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useEffect } from "react";
+import { isMobile } from "react-device-detect";
+import * as THREE from "three";
+import { usePortalStore } from "@stores";
+import { PROJECTS } from "@constants";
 import { SpaceBoi } from "../../models/SpaceBoi";
+import ProjectsCarousel from "./ProjectsCarousel";
 
-export default function Projects() {
-  const invalidate = useThree(state => state.invalidate);
-  const target = useRef(0);
-  const orbit = useRef(0);
+
+const Projects = () => {
+  const isActive = usePortalStore((state) => state.activePortalId === "projects");
+  const page = usePortalStore(state => state.projectPage);
+  const activeId = usePortalStore(state => state.activeProject);
+  const onSelect = usePortalStore(state => state.selectProject);
+  const { el } = useScroll();
+
   useEffect(() => {
-    const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      target.current = (event.clientX / window.innerWidth - 0.5) * 0.24;
-      invalidate();
-    };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
-  }, [invalidate]);
+    if (!isActive) return;
+    const overflow = el.style.overflowY;
+    el.style.overflowY = 'hidden';
+    return () => { el.style.overflowY = overflow; };
+  }, [isActive, el]);
 
-  useFrame(({ camera, size }, dt) => {
-    const angle = MathUtils.damp(orbit.current, target.current, 6, Math.min(dt, 0.05));
-    orbit.current = angle;
-    const radius = size.width < size.height ? 16 : 12;
-    camera.position.set(Math.sin(angle) * radius, 5, Math.cos(angle) * radius);
-    camera.lookAt(0, 3.6, 0);
-    if (Math.abs(angle - target.current) > 0.001) invalidate();
+  useFrame(({ camera, pointer }, delta) => {
+    if (!isActive || !(camera instanceof THREE.PerspectiveCamera)) return;
+    // Fit the grid and the expanded card, including its travel toward the camera.
+    const halfWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const distance = isMobile
+      ? Math.max(10, 5.1 / halfWidth, 3.5 + 4.3 / halfWidth)
+      : Math.max(7, 0.8 + 7.8 / halfWidth);
+    const { damp } = THREE.MathUtils;
+    camera.position.x = damp(camera.position.x, isMobile ? 1 : 2, 7, delta);
+    camera.position.y = damp(camera.position.y, -39.5 + distance, 7, delta);
+    camera.position.z = damp(camera.position.z, isMobile ? 5.75 : 11.25 - pointer.y * 0.4, 7, delta);
+    camera.rotation.y = damp(camera.rotation.y, isMobile ? 0 : -pointer.x * 0.14, 5, delta);
   });
-  return <><color attach="background" args={["#252533"]} /><SpaceBoi /></>;
-}
+
+  return (
+    <group>
+      <SpaceBoi rotation={new THREE.Euler(0, 0, 0)} scale={new THREE.Vector3(1, 1, 1)} position={new THREE.Vector3(0, -1, 0)}/>
+      <ProjectsCarousel position={[0, 8.5, 0]} page={page} activeId={activeId} onSelect={onSelect} />
+    </group>
+  );
+};
+
+export default Projects;
 
 const pageSize = 4;
 const pages = Math.ceil(PROJECTS.length / pageSize);
-const github = FOOTER_LINKS.find(link => link.name === "GitHub");
-const canPreview = () => window.matchMedia("(hover: hover) and (min-width: 901px) and (min-height: 701px)").matches;
 
-export function ProjectMenu() {
-  const [page, setPage] = useState(0);
-  const [active, setActive] = useState<string | null>(null);
-  const turn = (delta: number) => {
-    setActive(null);
-    setPage(current => (current + delta + pages) % pages);
-  };
-
+export function ProjectNavigation() {
+  const { projectPage: page, activeProject, setProjectPage, selectProject } = usePortalStore();
+  const entries = PROJECTS.slice(page * pageSize, (page + 1) * pageSize);
+  const active = activeProject === null ? null : entries[activeProject];
   return (
-    <section className="project-menu" aria-label="프로젝트">
-      {github && <a className="project-profile" href={github.url} target="_blank" rel="noopener noreferrer">GitHub 프로필 ↗</a>}
-      <div className="project-grid" key={page}>
-        {PROJECTS.slice(page * pageSize, (page + 1) * pageSize).map(({ title, category, subtext, stack }, i) => {
-          const expanded = active === title;
-          return (
-            <div key={title} className="project-slot">
-              <button className="project-card" aria-label={title} aria-expanded={expanded}
-                aria-describedby={expanded ? "project-detail" : undefined}
-                onPointerEnter={e => { if (e.pointerType === "mouse" && canPreview()) setActive(title); }}
-                onPointerLeave={e => { if (e.pointerType === "mouse" && canPreview()) setActive(null); }}
-                onClick={e => setActive(expanded && (!e.detail || !canPreview()) ? null : title)}
-                onBlur={() => setActive(current => current === title ? null : current)}>
-                <span className="project-label">{String(page * pageSize + i + 1).padStart(2, "0")} / {category}</span>
-                <strong>{title}</strong>
-                {expanded && <span id="project-detail" className="project-detail">{subtext}<span>{stack}</span></span>}
-              </button>
-            </div>
-          );
-        })}
+    <nav aria-label="프로젝트 탐색" className="project-pages absolute inset-x-0 z-10 mx-auto flex w-fit items-center gap-3">
+      <div className="project-keys">
+        {entries.map(({ title }, i) => (
+          <button key={title} aria-expanded={activeProject === i}
+            onClick={() => selectProject(activeProject === i ? null : i)}>{title}</button>
+        ))}
       </div>
-      <nav aria-label="프로젝트 탐색">
-        <button aria-label="이전 프로젝트" onClick={() => turn(-1)}>←</button>
-        <span aria-live="polite">{page + 1} / {pages}</span>
-        <button aria-label="다음 프로젝트" onClick={() => turn(1)}>→</button>
-      </nav>
-    </section>
+      <button aria-label="이전 프로젝트" onClick={() => setProjectPage((page + pages - 1) % pages)}>←</button>
+      <span aria-live="polite" className="text-sm">
+        {page + 1} / {pages}
+        {active && <span className="sr-only">{active.title} {active.subtext} {active.stack}</span>}
+      </span>
+      <button aria-label="다음 프로젝트" onClick={() => setProjectPage((page + 1) % pages)}>→</button>
+    </nav>
   );
 }

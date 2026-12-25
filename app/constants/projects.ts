@@ -18,7 +18,7 @@ export const PROJECTS: readonly Project[] = [
   },
   {
     title: "Gikri", category: "3D 포트폴리오",
-    subtext: "구름 사이의 창문부터 교실과 우주까지 이어지는 포트폴리오입니다. 선택한 공간의 3D 모델만 불러옵니다.",
+    subtext: "구름 사이의 창문과 글자 터널을 지나 교실과 우주로 이동합니다. 스크롤에 맞춰 카메라와 장면을 연결했습니다.",
     stack: "Next.js · Three.js · React Three Fiber",
   },
   {

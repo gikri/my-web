@@ -6,7 +6,7 @@ import { Intro, PortfolioList, SceneBoundary, useWebGLSupport } from './componen
 const Scene = lazy(() => import('./components/common/CanvasLoader'));
 
 function Welcome() {
-  return <div className="portfolio sky"><Intro /></div>;
+  return <div className="portfolio relative"><Intro /></div>;
 }
 
 export default function Home() {

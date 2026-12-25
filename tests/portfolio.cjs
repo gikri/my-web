@@ -57,6 +57,11 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
         await page.locator('canvas').waitFor()
         const scroll = page.locator('[aria-label="3D 포트폴리오"]')
         await scroll.waitFor()
+        await page.locator('.intro').getByText('Hi, I am Gikri.').waitFor({ timeout: 3500 })
+        assert.deepEqual(models, ['/models/window.glb'])
+        assert.equal(await scroll.evaluate(el => Math.round((el.scrollHeight - el.clientHeight) / el.clientHeight)), 4)
+        await scroll.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2)
+        await page.locator('.intro.opacity-0').waitFor({ state: 'attached' })
         await scroll.evaluate(el => el.scrollTop = el.scrollHeight)
         await phone.waitFor({ timeout: 15000 })
         await page.setViewportSize({width: 844, height: 390})
@@ -70,26 +75,24 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
       assert.match(await phone.innerText(), /010-5176-7334/)
       assert.equal(await page.locator('canvas').count(), mode === '3d' ? 1 : 0)
       if (mode === '3d') {
-        assert.deepEqual(models, [])
+        assert.ok(models.includes('/models/anime-class-room-mobile.glb'))
+        assert.ok(models.includes('/models/space_boi-transformed.glb'))
         for (const label of ['경력', '프로젝트']) {
           await page.getByRole('button', { name: label, exact: true }).tap()
           await page.locator('.close').waitFor()
           await page.locator('[role="status"]').waitFor({ state: 'hidden' })
           if (label === '경력') {
-            assert.deepEqual(models, ['/models/anime-class-room-mobile.glb'])
             const timeline = page.locator('[aria-label="경력 스크롤"]')
-            await page.getByRole('button', { name: '2024' }).tap()
-            await page.getByRole('heading', { name: 'Freelancer' }).waitFor()
-            await page.waitForFunction(() => document.querySelector('.timeline').scrollTop >= innerHeight * 3 - 1)
+            await timeline.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.75)
+            await page.getByText('Freelancer', { exact: true }).waitFor()
             await timeline.evaluate(el => el.scrollTop = el.scrollHeight)
             await page.getByText('To Be Continued').waitFor()
           } else {
-            assert.ok(models.includes('/models/space_boi-transformed.glb'))
             const card = page.getByRole('button', { name: '오늘의 식탁', exact: true })
-            await card.tap()
+            await card.press('Enter')
             await page.getByText(/Cloudflare D1/).waitFor()
             await page.getByRole('button', { name: '다음 프로젝트' }).tap()
-            await page.getByRole('button', { name: '하루 한 문답' }).waitFor()
+            await page.getByRole('button', { name: '하루 한 문답' }).waitFor({ state: 'attached' })
             await page.getByRole('button', { name: '이전 프로젝트' }).tap()
             assert.equal(await card.getAttribute('aria-expanded'), 'false')
           }
@@ -97,6 +100,22 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
           await page.locator('.close').waitFor({ state: 'detached' })
           await phone.waitFor()
         }
+        await page.getByRole('button', { name: '3D 갤러리' }).click({ timeout: 4000 })
+        const gallery = page.getByRole('region', { name: '3D 갤러리' })
+        for (const [i, title] of ['Wanderer above the Sea of Fog', 'The Persistence of Memory', 'Need Some Space?'].entries()) {
+          if (i) await gallery.getByRole('button', { name: '다음 작품' }).click()
+          await page.waitForFunction(step => {
+            const rail = document.querySelector('.art-rail')
+            const stage = document.querySelector('.art-stage')
+            return Math.abs(rail.getBoundingClientRect().top + step * stage.clientHeight) < 2
+          }, i, { timeout: 6000 })
+          await gallery.getByRole('heading', { name: title }).waitFor()
+          await gallery.locator('canvas').waitFor()
+          await gallery.getByRole('status').waitFor({ state: 'hidden' })
+          assert.equal(await gallery.getByRole('alert').count(), 0)
+        }
+        await gallery.getByRole('button', { name: '경력과 프로젝트로 돌아가기' }).click()
+        await page.waitForFunction(() => window.scrollY === 0)
         await page.getByText('목록 보기').click()
         await page.getByText('3D로 보기').click()
         await page.locator('[aria-label="3D 포트폴리오"]').waitFor()

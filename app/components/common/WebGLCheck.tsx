@@ -18,11 +18,11 @@ export function useWebGLSupport() {
   return supported;
 }
 
-export function Intro() {
+export function Intro({ visible = true }: { visible?: boolean }) {
   return (
-    <header className="intro">
-      <h1>Gikri<span>.</span></h1>
-      <p>Frontend Engineer</p>
+    <header className={`intro pointer-events-none absolute inset-x-0 z-10 text-center transition-opacity duration-300 ${visible ? "" : "opacity-0"}`}>
+      <h1 className="font-serif leading-none">Hi, I am Gikri.</h1>
+      <p className="mt-3 text-lg tracking-wide sm:text-2xl">Frontend Engineer</p>
     </header>
   );
 }
@@ -61,15 +61,17 @@ export function PortfolioList({ onStart }: { onStart?: () => void }) {
   );
 }
 
-export class SceneBoundary extends Component<{ children: ReactNode }> {
+export class SceneBoundary extends Component<{ children: ReactNode; onFailure?: () => void }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(error: Error) {
     console.error('3D 장면 로딩 실패', error);
+    this.props.onFailure?.();
   }
   render() {
-    return this.state.failed ? <PortfolioList /> : this.props.children;
+    if (this.state.failed) return this.props.onFailure ? null : <PortfolioList />;
+    return this.props.children;
   }
 }
