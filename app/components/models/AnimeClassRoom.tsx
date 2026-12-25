@@ -97,5 +97,3 @@ export function AnimeClassRoom(props: JSX.IntrinsicElements['group']) {
     </group>
   )
 }
-
-useGLTF.preload('/models/anime_class_room.glb')

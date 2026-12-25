@@ -2,47 +2,56 @@
 
 import { useScroll } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import { isMobile } from "react-device-detect";
 import * as THREE from "three";
-
 import { usePortalStore, useScrollStore } from "@stores";
 
-const ScrollWrapper = (props: { children: React.ReactNode | React.ReactNode[]}) => {
-  const { camera } = useThree();
+export default function ScrollWrapper({ children }: { children: React.ReactNode }) {
   const data = useScroll();
-  const isActive = usePortalStore((state) => !!state.activePortalId);
-  const setScrollProgress = useScrollStore((state) => state.setScrollProgress);
+  const size = useThree(state => state.size);
+  const connected = useThree(state => state.events.connected === data.el);
+  const portal = usePortalStore(state => state.activePortalId);
+  const setProgress = useScrollStore(state => state.setScrollProgress);
 
-  useFrame((state, delta) => {
-    if (data) {
-      const a = data.range(0, 0.3);
-      const b = data.range(0.3, 0.5);
-      const d = data.range(0.85, 0.18);
+  // ScrollControls ignores events on the first frame after connecting or resizing.
+  useEffect(() => {
+    if (!connected) return;
+    const atEnd = data.offset > 0.96;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (atEnd) data.el.scrollTop = data.el.scrollHeight;
+        data.el.dispatchEvent(new Event("scroll"));
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [connected, data, size]);
 
-      if (!isActive) {
-        camera.rotation.x = THREE.MathUtils.damp(camera.rotation.x, -0.5 * Math.PI * a, 5, delta);
-        camera.position.y = THREE.MathUtils.damp(camera.position.y, -37 * b, 7, delta);
-        camera.position.z = THREE.MathUtils.damp(camera.position.z, 5 + 10 * d, 7, delta);
+  useEffect(() => {
+    data.el.tabIndex = portal ? -1 : 0;
+    data.el.setAttribute('aria-label', '3D 포트폴리오');
+    data.el.setAttribute('role', 'region');
+    if (portal === 'work') setProgress(0);
+  }, [data.el, portal, setProgress]);
 
-        setScrollProgress(data.range(0, 1));
-      }
-
-      // Move camera slightly on mouse movement.
-      if (!isMobile && !isActive) {
-        camera.rotation.y = THREE.MathUtils.lerp(camera.rotation.y, -(state.pointer.x * Math.PI) / 90, 0.05);
-      }
+  useFrame(({ camera, pointer }, delta) => {
+    if (portal || !(camera instanceof THREE.PerspectiveCamera)) return;
+    const turn = data.range(0, 0.3);
+    const descent = data.range(0.3, 0.5);
+    const gallery = data.range(0.8, 0.2);
+    // Keep both portal edges and the heading inside the camera on narrow screens.
+    const halfWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const distance = Math.max(5.6, (isMobile ? 2.5 : 4.7) / halfWidth + 0.5);
+    camera.rotation.x = -Math.PI / 2 * turn;
+    camera.position.y = -37 * descent + (distance - 4.5) * gallery;
+    camera.position.z = 5 + 8 * gallery;
+    if (!isMobile) {
+      camera.rotation.y = THREE.MathUtils.damp(camera.rotation.y, -pointer.x * (1 - turn) * Math.PI / 90, 4, delta);
     }
+
+    const progress = data.offset < 0.02 ? 0 : data.offset > 0.96 ? 1 : 0.5;
+    if (progress !== useScrollStore.getState().scrollProgress) setProgress(progress);
   });
 
-  const children = Array.isArray(props.children) ? props.children : [props.children];
-
-  return <>
-    {children.map((child, index) => {
-      return <group key={index}>
-        {child}
-      </group>
-    })}
-  </>
+  return <>{children}</>;
 }
-
-export default ScrollWrapper;

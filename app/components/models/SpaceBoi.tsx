@@ -34,5 +34,3 @@ export function SpaceBoi(props: JSX.IntrinsicElements['group']) {
     </group>
   )
 }
-
-useGLTF.preload('/models/space_boi-transformed.glb')

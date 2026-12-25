@@ -7,7 +7,58 @@
   --foreground: #ffffff;
 }
 
-* {
+.portfolio {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.intro {
+  top: 42%;
+  transform: translateY(-50%);
+}
+
+.intro h1 {
+  font-size: clamp(3rem, min(15vw, 14vh), 9rem);
+}
+
+.scroll-hint {
+  bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+.contacts {
+  bottom: max(4%, env(safe-area-inset-bottom));
+}
+
+.gallery-nav {
+  top: 75%;
+}
+
+.gallery-nav button {
+  min-width: 6rem;
+  min-height: 44px;
+  text-underline-offset: .35rem;
+  text-decoration: underline;
+}
+
+.portfolio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(rgba(0, 23, 55, .53), rgba(0, 23, 55, .19) 43%, transparent 64%, rgba(0, 24, 50, .67));
+}
+
+@media (max-height: 540px) {
+  .gallery-nav {
+    top: 72%;
+  }
+  .contacts {
+    bottom: env(safe-area-inset-bottom, 0);
+  }
+}
+
+.base-canvas {
+  overscroll-behavior: contain;
   -webkit-touch-callout: none; /* iOS Safari */
   -webkit-user-select: none; /* Safari */
   -khtml-user-select: none; /* Konqueror HTML */
@@ -17,7 +68,6 @@
 }
 
 body {
-  overscroll-behavior: none;
   color: var(--foreground);
   background: var(--background);
   font-family: var(--font-cafe24), Arial, Helvetica, sans-serif;
@@ -36,11 +86,11 @@ body {
   background: var(--scrollbarBackground);
 }
 ::-webkit-scrollbar-thumb {
-  border-bottom: 100vh solid var(--scrollbarColor);
+  background-color: var(--scrollbarColor);
 }
 
 .close {
-  position: absolute;
+  position: fixed;
   left: 32px;
   top: 32px;
   width: 48px;
@@ -63,7 +113,8 @@ body {
 .close:before,
 .close:after {
   position: absolute;
-  left: 2rem;
+  top: 0;
+  left: 50%;
   content: " ";
   height: 48px;
   width: 2px;

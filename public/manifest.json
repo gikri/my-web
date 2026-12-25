@@ -1,0 +1,13 @@
+{
+  "name": "Gikri | 프론트엔드 개발자",
+  "short_name": "Gikri",
+  "lang": "ko",
+  "start_url": "/",
+  "display": "browser",
+  "theme_color": "#0690d4",
+  "background_color": "#0690d4",
+  "icons": [
+    { "src": "/favicon-32x32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/tile.png", "sizes": "558x558", "type": "image/png" }
+  ]
+}

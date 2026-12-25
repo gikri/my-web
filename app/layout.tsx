@@ -20,8 +20,9 @@ const cafe24Font = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gikri.shop"),
-  title: "Gikri Web",
-  description: "frontend asome website .",
+  manifest: "/manifest.json",
+  title: "Gikri | 프론트엔드 개발자",
+  description: "프론트엔드 개발자 Gikri의 경력과 프로젝트를 3D로 둘러보세요.",
   keywords: "Gikri, Frontend Engineer, React Developer, Three.js",
   authors: [{ name: "Gikri" }],
   creator: "Gikri",
@@ -55,10 +56,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#0690d4",
   initialScale: 1,
-  minimumScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({

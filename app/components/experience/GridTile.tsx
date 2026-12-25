@@ -1,9 +1,9 @@
 
 import { Edges, MeshPortalMaterial, Text, TextProps, useScroll } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { usePortalStore } from '@stores';
 import gsap from "gsap";
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { isMobile } from 'react-device-detect';
 import * as THREE from 'three';
 import { TriangleGeometry } from './Triangle';
@@ -17,7 +17,6 @@ interface GridTileProps {
   position: THREE.Vector3;
 }
 
-// TODO: Rename this
 const GridTile = (props: GridTileProps) => {
   const titleRef = useRef<THREE.Group>(null);
   const gridRef = useRef<THREE.Group>(null);
@@ -26,121 +25,71 @@ const GridTile = (props: GridTileProps) => {
   const { title, textAlign, children, color, position, id } = props;
   const { camera } = useThree();
   const setActivePortal = usePortalStore((state) => state.setActivePortal);
-  const isActive = usePortalStore((state) => state.activePortalId === id);
   const activePortalId = usePortalStore((state) => state.activePortalId);
+  const isActive = activePortalId === id;
   const data = useScroll();
 
-  useEffect(() => {
-    // Hanlde the hover box and title animation for mobile.
-    if (isMobile && titleRef.current) {
-      const isWork = id === 'work';
-      gsap.to(titleRef.current, {
-        fontSize: 0.13,
-        maxWidth: 4,
-        color: isWork ? '#FFF' : '#888',
-        letterSpacing: 0.4,
-      });
-      gsap.to(titleRef.current.position, {
-        x: isWork ? 1: -1,
-        y: isWork ? -1.7 : 1.5,
-        duration: 0.5,
-      });
-    }
-  }, []);
+  const isWork = id === 'work';
 
   useFrame(() => {
     const d = data.range(0.95, 0.05);
-    if (isMobile && titleRef.current) {
-      /* eslint-disable  @typescript-eslint/no-explicit-any */
-      (titleRef.current as any).fillOpacity = d;
+    if (isMobile && titleRef.current && 'fillOpacity' in titleRef.current) {
+      titleRef.current.fillOpacity = d;
     }
   });
 
-  const handleEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      exitPortal(true);
-    }
-  };
-
-  const portalInto = (e: React.MouseEvent) => {
-    if (isActive || activePortalId) return;
+  const portalInto = (e: ThreeEvent<MouseEvent>) => {
+    if (activePortalId || !gridRef.current?.parent?.visible || e.delta > 5) return;
     e.stopPropagation();
     setActivePortal(id);
-    document.body.style.cursor = 'auto';
-    const div = document.createElement('div');
-
-    const isWorkPortal = id === 'work';
-    div.className = `fixed close ${isWorkPortal ? 'white' : ''}`;
-    div.style.transform = 'rotateX(90deg)';
-    div.onclick = () => exitPortal(true);
-
-    if (!document.querySelector('.close')) {
-      document.body.appendChild(div);
-
-      gsap.fromTo(div, {
-        scale: 0,
-        rotate: '-180deg',
-      },{
-        opacity: 1,
-        zIndex: 10,
-        transform: 'rotateX(0deg)',
-        scale: 1,
-        duration: 1,
-      })
-    }
-    document.body.addEventListener('keydown', handleEscape);
-    gsap.to(portalRef.current, {
-      blend: 1,
-      duration: 0.5,
-    });
+    onPointerOut();
   };
 
-  const exitPortal = (force = false) => {
-    if (!force && !activePortalId) return;
-    setActivePortal(null)
+  useEffect(() => {
+    if (!portalRef.current) return;
+    const blend = gsap.to(portalRef.current, { blend: isActive ? 1 : 0, duration: 0.5 });
+    return () => { blend.kill(); };
+  }, [isActive]);
 
-    gsap.to(camera.position, {
-      x: 0,
-      duration: 1,
-    });
-
-    gsap.to(camera.rotation, {
-      x: -Math.PI / 2,
-      y: 0,
-      duration: 1,
-    });
-
-    gsap.to(portalRef.current, {
-      blend: 0,
-      duration: 1,
-    });
-
-    // Remove the div from the dom
-    gsap.to(document.querySelector('.close'), {
-      scale: 0,
-      duration: 0.5,
-      onComplete: () => {
-        document.querySelectorAll('.close').forEach((el) => {
-          el.remove();
-        });
-      }
-    })
-    document.body.removeEventListener('keydown', handleEscape);
-  }
+  useEffect(() => {
+    if (!isActive) return;
+    const close = document.createElement('button');
+    close.className = 'fixed close white';
+    close.type = 'button';
+    close.setAttribute('aria-label', '닫기');
+    close.style.zIndex = '10';
+    close.onclick = () => setActivePortal(null);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActivePortal(null);
+    };
+    document.body.appendChild(close);
+    close.focus({ preventScroll: true });
+    document.addEventListener('keydown', handleEscape);
+    const animation = gsap.fromTo(close, { scale: 0 }, { opacity: 1, scale: 1, duration: 0.4 });
+    return () => {
+      animation.kill();
+      close.remove();
+      document.removeEventListener('keydown', handleEscape);
+      document.body.style.cursor = 'auto';
+      camera.position.x = 0;
+      camera.rotation.y = 0;
+    };
+  }, [camera, isActive, setActivePortal]);
 
   const fontProps: Partial<TextProps> = {
     font: "/soria-font.ttf",
-    maxWidth: 2,
+    maxWidth: isMobile ? 4 : 2,
     anchorX: 'center',
     anchorY: 'bottom',
-    fontSize: 0.7,
+    fontSize: isMobile ? 0.18 : 0.7,
+    letterSpacing: isMobile ? 0.18 : 0,
     color: 'white',
     textAlign: textAlign,
     fillOpacity: 0,
   };
 
   const onPointerOver = () => {
-    if (isActive || isMobile) return;
+    if (activePortalId || isMobile || !gridRef.current?.parent?.visible) return;
     document.body.style.cursor = 'pointer';
     gsap.to(titleRef.current, {
       fillOpacity: 1
@@ -163,18 +112,14 @@ const GridTile = (props: GridTileProps) => {
     }
   };
 
-  const getGeometry = () => {
-    if (!isMobile) {
-      return <planeGeometry args={[4, 4, 1]} />
-    }
-
-    const isWork = id === 'work';
+  const triangle = useMemo(() => {
+    if (!isMobile) return null;
     const points = isWork ?
       [[-1, 2, 0], [-1, -2, 0], [3, -2, 0]] :
       [[-3, 2, 0], [1, -2, 0], [1, 2, 0]];
-
-    return <primitive object={TriangleGeometry({ points })} attach="geometry" />
-  };
+    return TriangleGeometry({ points });
+  }, [isWork]);
+  useEffect(() => () => triangle?.dispose(), [triangle]);
 
   return (
     <mesh ref={gridRef}
@@ -182,7 +127,7 @@ const GridTile = (props: GridTileProps) => {
       onClick={portalInto}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}>
-      { getGeometry() }
+      {triangle ? <primitive object={triangle} attach="geometry" /> : <planeGeometry args={[4, 4, 1]} />}
       <group>
         <mesh position={[0, 0, -0.01]} ref={hoverBoxRef} scale={[0, 0, 0]}>
           <boxGeometry args={[4, 4, 0.5]}/>
@@ -193,7 +138,7 @@ const GridTile = (props: GridTileProps) => {
           />
           <Edges color="white" lineWidth={3}/>
         </mesh>
-        <Text position={[0, -1.8, 0.4]} {...fontProps} ref={titleRef}>
+        <Text position={isMobile ? [isWork ? 1 : -1, isWork ? -1.7 : 1.5, 0.02] : [0, -1.8, 0.4]} {...fontProps} ref={titleRef}>
           {title}
         </Text>
       </group>

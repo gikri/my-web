@@ -1,41 +1,62 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Component, type ReactNode, useEffect, useState } from 'react';
+import { PROJECTS, WORK_TIMELINE } from '@constants';
+import Footer from '../footer';
 
-export const useWebGLSupport = () => {
+export function useWebGLSupport() {
   const [supported, setSupported] = useState<boolean | null>(null);
-
   useEffect(() => {
     try {
-      const canvas = document.createElement('canvas');
-      const gl =
-        canvas.getContext('webgl2') ||
-        canvas.getContext('webgl') ||
-        canvas.getContext('experimental-webgl');
+      const gl = document.createElement('canvas').getContext('webgl2');
       setSupported(!!gl);
-    } catch {
+    } catch (error) {
+      console.error('WebGL 2 초기화 실패', error);
       setSupported(false);
     }
   }, []);
-
   return supported;
-};
+}
 
-export const WebGLFallback = () => (
-  <div className="flex items-center justify-center h-screen bg-black text-white p-8">
-    <div className="max-w-md text-center space-y-4">
-      <h1 className="text-2xl font-bold">WebGL이 지원되지 않습니다</h1>
-      <p className="text-gray-400">
-        이 사이트는 3D 그래픽을 위해 WebGL이 필요합니다.
-      </p>
-      <div className="text-left bg-gray-900 p-4 rounded text-sm space-y-2">
-        <p className="font-semibold">해결 방법:</p>
-        <ul className="list-disc list-inside space-y-1 text-gray-300">
-          <li>브라우저 하드웨어 가속 활성화</li>
-          <li>최신 브라우저 사용 (Chrome, Firefox, Safari)</li>
-          <li>GPU 드라이버 업데이트</li>
-        </ul>
+export function PortfolioList({ onStart }: { onStart?: () => void }) {
+  return (
+    <main className="min-h-dvh bg-[#083e62] px-6 py-12 text-white">
+      <div className="mx-auto max-w-3xl space-y-12">
+        <header>
+          <h1 className="font-serif text-6xl sm:text-8xl">Hi, I am Gikri.</h1>
+          <p className="mt-2 text-xl">Frontend Engineer</p>
+          {onStart && <button className="mt-5 min-h-11 underline underline-offset-4" onClick={onStart}>3D로 보기</button>}
+        </header>
+        <Footer />
+        <section>
+          <h2 className="font-serif text-4xl">Work and Education</h2>
+          {WORK_TIMELINE.map(({ year, title, subtitle }) => (
+            <p key={year + title} className="mt-4"><span className="mr-5">{year}</span>{title} · {subtitle}</p>
+          ))}
+        </section>
+        <section>
+          <h2 className="font-serif text-4xl">Side Projects</h2>
+          {PROJECTS.map(({ title, date, url, subtext }) => (
+            <article key={title} className="mt-7">
+              <h3 className="text-xl"><a className="underline underline-offset-4" href={url}>{title}</a> · {date}</h3>
+              <p className="mt-2 leading-relaxed">{subtext}</p>
+            </article>
+          ))}
+        </section>
       </div>
-    </div>
-  </div>
-);
+    </main>
+  );
+}
+
+export class SceneBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    console.error('3D 장면 로딩 실패', error);
+  }
+  render() {
+    return this.state.failed ? <PortfolioList /> : this.props.children;
+  }
+}

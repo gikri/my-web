@@ -1,29 +1,13 @@
-'use client'
+import { useEffect } from "react";
+import { useThree } from "@react-three/fiber";
 
-import { useEffect, useState } from 'react'
-import { Memory } from '../models/Memory'
-import { Wanderer } from '../models/Wanderer'
-import WindowModel from '../models/WindowModel'
-
-// List of models to preload.
-const MODELS = [WindowModel, Memory, Wanderer];
-
-const Preloader = () => {
-  const [visible, setVisible] = useState(true);
-
-  // Hacky way to preload the models by setting them on to the scene and
-  // removing them after a timeout as the base canvas is shown after a delay.
+// This mounts only when the initial scene's Suspense boundary resolves.
+export default function Preloader({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {
+  const canvas = useThree(state => state.gl.domElement);
   useEffect(() => {
-    setTimeout(() => {
-      setVisible(false);
-    }, 0);
-  }, []);
-
-  return (<>
-    {MODELS.map((Component, index) => (
-      <Component key={index} visible={visible}/>
-    ))}
-  </>)
+    canvas.addEventListener("webglcontextlost", onLost);
+    onReady();
+    return () => canvas.removeEventListener("webglcontextlost", onLost);
+  }, [canvas, onReady, onLost]);
+  return null;
 }
-
-export default Preloader;

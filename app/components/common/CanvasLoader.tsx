@@ -1,131 +1,104 @@
 'use client';
 
-import { useGSAP } from "@gsap/react";
-import { AdaptiveDpr, Preload, ScrollControls, useProgress } from "@react-three/drei";
+import { ScrollControls, useGLTF } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import gsap from "gsap";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { isMobile } from "react-device-detect";
-
-import { useThemeStore } from "@stores";
-
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { usePortalStore, useScrollStore, useThemeStore } from "@stores";
+import Footer from "../footer";
 import Preloader from "./Preloader";
 import ProgressLoader from "./ProgressLoader";
 import { ScrollHint } from "./ScrollHint";
 import ThemeSwitcher from "./ThemeSwitcher";
-import { useWebGLSupport, WebGLFallback } from "./WebGLCheck";
-// import {Perf} from "r3f-perf"
+import { PortfolioList, SceneBoundary, useWebGLSupport } from "./WebGLCheck";
 
-const CanvasLoader = (props: { children: React.ReactNode }) => {
-  const webglSupported = useWebGLSupport();
-  const ref = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const backgroundColor = useThemeStore((state) => state.theme.color);
-  const { progress } = useProgress();
-  const [isReady, setIsReady] = useState(false);
-  const [mounted, setMounted] = useState(false);
+useGLTF.setDecoderPath("/draco/");
+
+function Intro({ visible = true }: { visible?: boolean }) {
+  return (
+    <header className={`intro pointer-events-none absolute inset-x-0 z-10 text-center transition-opacity duration-300 ${visible ? "" : "opacity-0"}`}>
+      <h1 className="font-serif leading-none">Hi, I am Gikri.</h1>
+      <p className="mt-3 text-lg tracking-wide sm:text-2xl">Frontend Engineer</p>
+    </header>
+  );
+}
+
+function Scene({ children, onList }: { children: React.ReactNode; onList: () => void }) {
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const backgroundColor = useThemeStore(state => state.theme.color);
+  const portal = usePortalStore(state => state.activePortalId);
+  const openPortal = usePortalStore(state => state.setActivePortal);
+  const atTop = useScrollStore(state => state.scrollProgress === 0);
+  const atEnd = useScrollStore(state => state.scrollProgress === 1);
+  const setProgress = useScrollStore(state => state.setScrollProgress);
 
   useEffect(() => {
-    setMounted(true);
-    // 안전 장치: 에셋 캐시나 WebWorker 지연 등으로 progress 이벤트가 늦어지더라도 1.5초 후 강제 표시
-    const timer = setTimeout(() => {
-      setIsReady(true);
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (progress === 100) {
-      setIsReady(true);
-    }
-  }, [progress]);
-
-  useGSAP(() => {
-    if (isReady) {
-      gsap.to('.base-canvas', { opacity: 1, duration: 0.8, ease: "power2.out" });
-    }
-  }, [isReady]);
-
-  const noiseOverlayStyle: React.CSSProperties = {
-    backgroundBlendMode: "soft-light",
-    backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E\")",
-    backgroundRepeat: "repeat",
-    backgroundSize: "100px",
-  };
-
-  useGSAP(() => {
-    if (ref.current) {
-      gsap.to(ref.current, {
-        backgroundColor: backgroundColor,
-        duration: 0.6,
-      });
-    }
-    if (canvasRef.current) {
-      gsap.to(canvasRef.current, {
-        backgroundColor: backgroundColor,
-        duration: 0.6,
-        ...noiseOverlayStyle,
-      });
-    }
-  }, [backgroundColor]);
-
-  if (webglSupported === false) {
-    return <WebGLFallback />;
-  }
-
-  const isDesktop = mounted && !isMobile;
-  const canvasStyle: React.CSSProperties = {
-    position: "absolute",
-    top: isDesktop ? '1rem' : 0,
-    bottom: isDesktop ? '1rem' : 0,
-    left: isDesktop ? '1rem' : 0,
-    right: isDesktop ? '1rem' : 0,
-    width: isDesktop ? 'calc(100% - 2rem)' : '100%',
-    height: isDesktop ? 'calc(100% - 2rem)' : '100%',
-    opacity: 0,
-    overflow: "hidden",
-    backgroundColor: backgroundColor,
-    ...noiseOverlayStyle,
-  };
+    if (ready) return;
+    const timer = window.setTimeout(onList, 20000);
+    return () => window.clearTimeout(timer);
+  }, [ready, onList]);
 
   return (
-    <div
-      className="h-[100dvh] wrapper relative"
-      style={{ backgroundColor: backgroundColor }}
-    >
-      <div
-        className="h-[100dvh] relative"
-        ref={ref}
-        style={{ backgroundColor: backgroundColor }}
-      >
-        <Canvas
-          className="base-canvas"
-          shadows
-          style={canvasStyle}
-          ref={canvasRef}
-          dpr={[1, 2]}
-        >
-          {/* <Perf/> */}
-          <color attach="background" args={[backgroundColor]} />
-          <Suspense fallback={null}>
-            <ambientLight intensity={0.5} />
-
-            <ScrollControls pages={4} damping={0.4} maxSpeed={1} distance={1} style={{ zIndex: 1 }}>
-              {props.children}
-              <Preloader />
-            </ScrollControls>
-
-            <Preload all />
-          </Suspense>
-          <AdaptiveDpr pixelated />
-        </Canvas>
-        <ProgressLoader progress={isReady ? 100 : progress} isReady={isReady} />
-      </div>
-      <ThemeSwitcher />
-      <ScrollHint />
-    </div>
+    <main className="portfolio relative isolate overflow-hidden" style={{ backgroundColor }}>
+      <Canvas className="base-canvas" dpr={[1, 1.5]}>
+        <Suspense fallback={null}>
+          <ambientLight intensity={0.5} />
+          <ScrollControls pages={4} damping={0.25} style={{ zIndex: 1 }}>
+            {children}
+            <Preloader onReady={onReady} onLost={onList} />
+          </ScrollControls>
+        </Suspense>
+      </Canvas>
+      {!portal && <>
+        <button onClick={onList} className="absolute left-4 top-4 z-10 min-h-11 px-3 text-sm hover:underline sm:left-6 sm:top-6">목록 보기</button>
+        <ThemeSwitcher />
+        <Intro visible={atTop} />
+        {atEnd && <>
+          <nav className="gallery-nav absolute inset-x-0 z-10 flex justify-center gap-12" aria-label="포트폴리오">
+            <button onClick={() => openPortal('work')}>경력</button>
+            <button onClick={() => openPortal('projects')}>프로젝트</button>
+          </nav>
+          <div className="contacts absolute inset-x-4 z-10"><Footer /></div>
+        </>}
+      </>}
+      {portal === "work" && (
+        <div tabIndex={0} role="region" aria-label="경력 스크롤"
+          className="absolute inset-0 z-[2] overflow-y-auto overscroll-contain"
+          onScroll={({ currentTarget: el }) => {
+            const range = el.scrollHeight - el.clientHeight;
+            setProgress(range > 0 ? Math.min(1, Math.max(0, el.scrollTop / range)) : 0);
+          }}>
+          <div className="h-[300%]" />
+        </div>
+      )}
+      {ready ? <ScrollHint /> : <ProgressLoader />}
+    </main>
   );
-};
+}
 
-export default CanvasLoader;
+export default function CanvasLoader({ children }: { children: React.ReactNode }) {
+  const supported = useWebGLSupport();
+  const [list, setList] = useState<boolean | null>(null);
+  const showList = useCallback(() => setList(true), []);
+  useEffect(() => {
+    if (list) {
+      usePortalStore.getState().setActivePortal(null);
+      useScrollStore.getState().setScrollProgress(0);
+    }
+  }, [list]);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setList(preference.matches);
+    sync();
+    preference.addEventListener?.('change', sync);
+    return () => preference.removeEventListener?.('change', sync);
+  }, []);
+  if (supported === null || list === null) return (
+    <main className="portfolio relative text-center">
+      <Intro />
+      <noscript><div className="contacts absolute inset-x-4 z-10"><Footer /></div></noscript>
+    </main>
+  );
+  if (!supported || list) return <PortfolioList onStart={supported ? () => setList(false) : undefined} />;
+  return <SceneBoundary><Scene onList={showList}>{children}</Scene></SceneBoundary>;
+}

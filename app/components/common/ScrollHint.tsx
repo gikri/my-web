@@ -1,59 +1,16 @@
-import gsap from "gsap";
-import Image from "next/image";
-import { useEffect, useState } from "react";
-
 import { usePortalStore, useScrollStore } from "@stores";
 
 export const ScrollHint = () => {
-  const [hintText, setHintText] = useState('');
-  const [showScrollHint, setShowScrollHint] = useState(false);
-  const portal = usePortalStore((state) => state.activePortalId);
-  const scrollProgress = useScrollStore((state) => state.scrollProgress);
-
-  // Show 'Scroll' for Hero and work portals, 'Pan' for Projects portal.
-  useEffect(() => {
-    if (!portal) {
-      if (scrollProgress === 0) {
-        setHintText('SCROLL');
-        setShowScrollHint(true);
-      } else {
-        setShowScrollHint(false);
-      }
-    } else {
-      if (portal === 'work') {
-        setHintText('SCROLL');
-        setShowScrollHint(scrollProgress === 0);
-      } else {
-        setHintText('PAN');
-        setShowScrollHint(true);
-      }
-    }
-  }, [portal, scrollProgress]);
-
-  useEffect(() => {
-    if (showScrollHint) {
-      gsap.to('.scroll-hint', {
-        opacity: 1,
-        duration: 1.5,
-        delay: 1.5,
-      });
-    } else {
-      gsap.killTweensOf('.scroll-hint');
-      gsap.to('.scroll-hint', {
-        opacity: 0,
-        duration: 0.5,
-      });
-    }
-  }, [showScrollHint]);
-
-  const svgSrc = hintText === 'PAN' ? '/icons/chevrons-left-right.svg' : '/icons/chevrons-up-down.svg';
+  const portal = usePortalStore(state => state.activePortalId);
+  const atTop = useScrollStore(state => state.scrollProgress === 0);
+  const projects = portal === "projects";
 
   return (
-    <div className="fixed w-full bottom-5 scroll-hint pointer-events-none" style={{ opacity: 0, zIndex: 10 }}>
-      <div className="flex items-center justify-center gap-1 animate-pulse">
-        <Image src={svgSrc} width={18} height={18} alt="scroll hint" loading="lazy" />
-        <span className="text-white text-xs font-semibold tracking-widest">{hintText}</span>
-      </div>
+    <div aria-hidden className={`scroll-hint absolute inset-x-0 z-10 text-center pointer-events-none text-sm transition-opacity ${projects || atTop ? "opacity-100 delay-500" : "opacity-0"}`}>
+      {projects ? "프로젝트를 선택하세요" : "아래로 스크롤"}
+      {!projects && <svg className="mx-auto mt-1" width="18" height="12" viewBox="0 0 18 12">
+        <path d="M3 3l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>}
     </div>
   );
-}
+};

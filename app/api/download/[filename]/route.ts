@@ -1,53 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readFile, stat } from 'fs/promises';
+import { constants, open } from 'fs/promises';
+import { Readable } from 'node:stream';
 import { join } from 'path';
+import { isSharedFile } from '@/app/share/share';
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ filename: string }> }
 ) {
-  // Await params as required by Next.js 15
-  const resolvedParams = await params;
-  const filename = resolvedParams.filename;
-
-  if (!filename) {
-    return new NextResponse('Filename is required', { status: 400 });
-  }
-
-  const filePath = join(process.cwd(), 'uploads', filename);
+  const { filename } = await params;
+  if (!isSharedFile(filename)) return new NextResponse(null, { status: 404 });
 
   try {
-    // Check if file exists
-    await stat(filePath);
-    
-    // Read the file buffer
-    const fileBuffer = await readFile(filePath);
-
-    // Extract original filename (removing uuid part)
-    // uuidv4 is 36 chars + 1 hyphen = 37 chars.
-    let originalName = filename;
-    if (filename.length > 37 && filename.charAt(36) === '-') {
-      originalName = filename.substring(37);
-    } else {
-      // safe fallback
-      const parts = filename.split('-');
-      if (parts.length > 5) {
-        originalName = parts.slice(5).join('-');
+    const file = await open(join(process.cwd(), 'uploads', filename),
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const stats = await file.stat();
+      if (!stats.isFile()) {
+        await file.close();
+        return new NextResponse(null, { status: 404 });
       }
+      const encoded = encodeURIComponent(filename.slice(37)).replace(/['()*]/g, c =>
+        '%' + c.charCodeAt(0).toString(16).toUpperCase());
+      const stream = Readable.toWeb(file.createReadStream()) as ReadableStream<Uint8Array>;
+      return new NextResponse(stream, {
+        headers: {
+          'Content-Length': String(stats.size),
+          'Content-Disposition': `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`,
+          'Content-Type': 'application/octet-stream',
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    } catch (error) {
+      await file.close();
+      throw error;
     }
-
-    // Set appropriate headers for download
-    const response = new NextResponse(fileBuffer as unknown as BodyInit);
-    response.headers.set(
-      'Content-Disposition',
-      `attachment; filename="${encodeURIComponent(originalName)}"`
-    );
-    response.headers.set('Content-Type', 'application/octet-stream');
-    
-    return response;
-    
   } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ELOOP') return new NextResponse(null, { status: 404 });
     console.error('File download error:', error);
-    return new NextResponse('File not found', { status: 404 });
+    return new NextResponse(null, { status: 500 });
   }
 }

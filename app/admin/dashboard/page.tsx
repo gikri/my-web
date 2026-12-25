@@ -53,7 +53,7 @@ export default async function DashboardPage() {
               <tbody>
                 {sources.map((s, i) => (
                   <tr key={i} className="border-b border-gray-800 last:border-0 hover:bg-gray-800/50">
-                    <td className="px-4 py-3 text-gray-300">{s.source || '(direct)'}</td>
+                    <td className="px-4 py-3 text-gray-300 [overflow-wrap:anywhere]">{s.source || '(direct)'}</td>
                     <td className="px-4 py-3 text-right text-white">{Number(s.sessions).toLocaleString()}</td>
                   </tr>
                 ))}
@@ -70,7 +70,7 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
   return (
     <div className="bg-gray-900 rounded-xl px-4 py-5">
       <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className="text-2xl font-semibold">{Number(value).toLocaleString()}</p>
+      <p className="text-2xl font-semibold [overflow-wrap:anywhere]">{Number(value).toLocaleString()}</p>
       {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
     </div>
   )

@@ -1,122 +1,90 @@
 'use server';
 
 import { v4 as uuidv4 } from 'uuid';
-import { writeFile, readdir, unlink, stat, mkdir } from 'fs/promises';
+import { cookies } from 'next/headers';
+import { writeFile, readdir, unlink, lstat, mkdir } from 'fs/promises';
 import { join } from 'path';
+import { createShareToken, verifyShareToken, sessionSeconds, isSharedFile, downloadUrl } from './share';
 
 const MAX_FILES = 3;
+const uploadDir = join(process.cwd(), 'uploads');
+const cookieName = 'share_session';
+const unauthorized = { unauthorized: true, error: '비밀번호를 다시 입력하세요.' } as const;
 
-async function ensureUploadDir() {
-  const uploadDir = join(process.cwd(), 'uploads');
-  try {
-      await mkdir(uploadDir, { recursive: true });
-  } catch {
-      // Ignore errors if directory already exists
-  }
-  return uploadDir;
-}
-
-export async function getFiles() {
-  const uploadDir = await ensureUploadDir();
-  try {
-    const files = await readdir(uploadDir);
-    const validFiles = files.filter(f => !f.startsWith('.'));
-    
-    const fileStats = await Promise.all(
-      validFiles.map(async (fileName) => {
-        const filePath = join(uploadDir, fileName);
-        const stats = await stat(filePath);
-        
-        let originalName = fileName;
-        if (fileName.length > 37 && fileName.charAt(36) === '-') {
-            originalName = fileName.substring(37);
-        } else {
-            const parts = fileName.split('-');
-            if (parts.length > 5) {
-                originalName = parts.slice(5).join('-');
-            }
-        }
-        
-        return {
-          fileName,
-          originalName,
-          size: stats.size,
-          createdAt: stats.birthtimeMs,
-          downloadUrl: `/api/download/${fileName}`
-        };
-      })
-    );
-    
-    return { success: true, files: fileStats.sort((a, b) => b.createdAt - a.createdAt) };
-  } catch (error) {
-    console.error('Error reading files:', error);
-    return { success: true, files: [] }; // Return empty if dir doesn't exist yet
-  }
+async function hasSession() {
+  const cookie = (await cookies()).get(cookieName);
+  return verifyShareToken(cookie?.value ?? '', process.env.SHARE_PASSWORD ?? '');
 }
 
 export async function verifyPassword(password: string) {
-    // 환경변수에서 비밀번호를 가져오거나 기본값을 사용합니다
-    const REQUIRED_PASSWORD = process.env.SHARE_PASSWORD || '1234';
-    
-    if (password === REQUIRED_PASSWORD) {
-        return { success: true };
-    }
-    return { error: '비밀번호가 일치하지 않습니다.' };
+  const secret = process.env.SHARE_PASSWORD;
+  if (!secret || password !== secret) return { error: '비밀번호가 일치하지 않습니다.' };
+  (await cookies()).set(cookieName, createShareToken(secret), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/share',
+    maxAge: sessionSeconds,
+  });
+  return { success: true };
+}
+
+async function listFiles() {
+  await mkdir(uploadDir, { recursive: true });
+  const entries = await readdir(uploadDir, { withFileTypes: true });
+  return entries.filter(entry => entry.isFile() && isSharedFile(entry.name));
+}
+
+export async function getFiles() {
+  if (!await hasSession()) return unauthorized;
+  try {
+    const entries = await listFiles();
+    const files = await Promise.all(entries.map(async ({ name }) => {
+      const stats = await lstat(join(uploadDir, name));
+      return {
+        fileName: name,
+        originalName: name.slice(37),
+        size: stats.size,
+        createdAt: stats.birthtimeMs,
+        downloadUrl: downloadUrl(name),
+      };
+    }));
+    return { files: files.sort((a, b) => b.createdAt - a.createdAt) };
+  } catch (error) {
+    console.error('Error reading files:', error);
+    return { error: '파일 목록을 불러오지 못했습니다.' };
+  }
 }
 
 export async function deleteFile(fileName: string) {
-    if (!fileName) return { error: 'No filename provided' };
-    
-    const uploadDir = await ensureUploadDir();
-    const filePath = join(uploadDir, fileName);
-    
-    try {
-        await unlink(filePath);
-        return { success: true };
-    } catch (error) {
-        console.error('Error deleting file:', error);
-        return { error: 'Failed to delete file' };
-    }
+  if (!await hasSession()) return unauthorized;
+  if (!isSharedFile(fileName)) return { error: '올바르지 않은 파일명입니다.' };
+
+  try {
+    await unlink(join(uploadDir, fileName));
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting file:', error);
+    return { error: '파일을 삭제하지 못했습니다.' };
+  }
 }
 
 export async function uploadFile(formData: FormData) {
-  const file = formData.get('file') as File;
-  
-  if (!file) {
-    return { error: 'No file uploaded' };
-  }
-
-  const uploadDir = await ensureUploadDir();
-  
-  try {
-      const existingFiles = await readdir(uploadDir);
-      const validFiles = existingFiles.filter(f => !f.startsWith('.'));
-      
-      if (validFiles.length >= MAX_FILES) {
-          return { error: `Maximum of ${MAX_FILES} files allowed. Please delete a file first.` };
-      }
-  } catch {
-      // Directory might not exist or be empty, which is fine
-  }
-
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-
-  const originalName = file.name;
-  const extension = originalName.includes('.') ? originalName.substring(originalName.lastIndexOf('.')) : '';
-  const pureName = originalName.includes('.') ? originalName.substring(0, originalName.lastIndexOf('.')) : originalName;
-  
-  const uuid = uuidv4();
-  const fileName = `${uuid}-${pureName}${extension}`;
-  const path = join(uploadDir, fileName);
+  if (!await hasSession()) return unauthorized;
+  const file = formData instanceof FormData && formData.get('file');
+  if (!file || typeof file === 'string') return { error: '파일을 선택하세요.' };
+  const fileName = uuidv4() + '-' + file.name;
+  if (!isSharedFile(fileName)) return { error: '올바르지 않은 파일명입니다.' };
 
   try {
-    await writeFile(path, buffer);
-    const downloadUrl = `/api/download/${fileName}`;
-    return { success: true, url: downloadUrl, fileName: originalName };
+    const entries = await listFiles();
+    if (entries.length >= MAX_FILES) {
+      return { error: `최대 ${MAX_FILES}개까지만 업로드 가능합니다.` };
+    }
+    await writeFile(join(uploadDir, fileName), file.stream(), { flag: 'wx' });
+    return { success: true };
   } catch (error) {
     console.error('Error saving file:', error);
-    return { error: 'Failed to save file' };
+    return { error: '파일을 저장하지 못했습니다.' };
   }
 }
-

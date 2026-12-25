@@ -15,9 +15,9 @@ export const FOOTER_LINKS: FooterLink[] = [
   },
   {
     name: 'Phone',
-    hoverText: '010-3347-7334',
+    hoverText: '010-5176-7334',
     icon: '/icons/phone.svg',
-    url: 'tel:010-3347-7334',
+    url: 'tel:010-5176-7334',
   },
   {
     name: 'Email',

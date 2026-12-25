@@ -1,7 +1,6 @@
-import { useHelper, useScroll } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import gsap from "gsap";
-import { useEffect, useRef } from "react";
+import { useScroll } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useEffect } from "react";
 import { isMobile } from "react-device-detect";
 import * as THREE from "three";
 import { usePortalStore } from "@stores";
@@ -10,44 +9,32 @@ import ProjectsCarousel from "./ProjectsCarousel";
 
 
 const Projects = () => {
-  const { camera } = useThree();
   const isActive = usePortalStore((state) => state.activePortalId === "projects");
-  const data = useScroll();
-  
-  // 도움말: 특정 메쉬나 조명에 useHelper를 쓰고 싶다면 아래와 같이 ref를 연결하세요.
-  const meshRef = useRef<THREE.Group>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  useHelper(meshRef as any, THREE.BoxHelper, 'cyan');
+  const { el } = useScroll();
 
   useEffect(() => {
-    // Hide scrollbar when active.
-    data.el.style.overflow = isActive ? 'hidden' : 'auto';
-    if (isActive) {
-      if (isMobile) {
-        // 모바일 화면 비율에 맞춰 더 멀리 떨어져서 2x2 그리드가 다 보이도록 설정합니다.
-        gsap.to(camera.position, { z: 9, y: -25, x: 1, duration: 1 });
-      } else {
-        gsap.to(camera.position, { z: 11.76, y: -33, x: 2, duration: 1 });
-      }
-    }
-  }, [isActive]);
+    if (!isActive) return;
+    const overflow = el.style.overflowY;
+    el.style.overflowY = 'hidden';
+    return () => { el.style.overflowY = overflow; };
+  }, [isActive, el]);
 
-  useFrame((state, delta) => {
-    // [DEBUG] 실시간 카메라 좌표 확인 (필요할 때 주석 해제하여 사용하세요)
-    console.log(`Camera Pos - x: ${camera.position.x.toFixed(2)}, y: ${camera.position.y.toFixed(2)}, z: ${camera.position.z.toFixed(2)}`);
-
-    if (isActive) {
-      if (!isMobile) {
-        camera.rotation.y = THREE.MathUtils.lerp(camera.rotation.y, -(state.pointer.x * Math.PI) / 4, 0.03);
-        camera.position.z = THREE.MathUtils.damp(camera.position.z, 11.76 - state.pointer.y, 7, delta);
-      }
-    }
+  useFrame(({ camera, pointer }, delta) => {
+    if (!isActive || !(camera instanceof THREE.PerspectiveCamera)) return;
+    // Fit the grid and the expanded card, including its travel toward the camera.
+    const halfWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const distance = isMobile
+      ? Math.max(10, 5.1 / halfWidth, 3.5 + 4.3 / halfWidth)
+      : Math.max(7, 0.8 + 7.8 / halfWidth);
+    const { damp } = THREE.MathUtils;
+    camera.position.x = damp(camera.position.x, isMobile ? 1 : 2, 7, delta);
+    camera.position.y = damp(camera.position.y, -39.5 + distance, 7, delta);
+    camera.position.z = damp(camera.position.z, isMobile ? 5.75 : 11.25 - pointer.y * 0.4, 7, delta);
+    camera.rotation.y = damp(camera.rotation.y, isMobile ? 0 : -pointer.x * 0.14, 5, delta);
   });
 
   return (
     <group>
-      {/* [DEBUG] 좌표축 표시 (빨강:x, 초록:y, 파랑:z) - 위치 잡기가 끝나면 삭제하세요 */}
-      
       <SpaceBoi rotation={new THREE.Euler(0, 0, 0)} scale={new THREE.Vector3(1, 1, 1)} position={new THREE.Vector3(0, -1, 0)}/>
       <ProjectsCarousel position={[0, 8.5, 0]} />
     </group>

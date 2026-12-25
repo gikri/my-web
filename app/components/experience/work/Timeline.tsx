@@ -12,7 +12,7 @@ import { WorkTimelinePoint } from "@types";
 const reusableLeft = new THREE.Vector3(-0.3, 0, -0.1);
 const reusableRight = new THREE.Vector3(0.3, 0, -0.1);
 
-const TimelinePoint = ({ point, diff }: { point: WorkTimelinePoint, diff: number }) => {
+const TimelinePoint = ({ point, diff, compact }: { point: WorkTimelinePoint, diff: number, compact: boolean }) => {
   const getPoint = useMemo(() => {
     switch (point.position) {
       case 'left': return reusableLeft;
@@ -38,7 +38,7 @@ const TimelinePoint = ({ point, diff }: { point: WorkTimelinePoint, diff: number
   }), [textProps]);
 
   return (
-    <group position={point.point} scale={isMobile ? 0.35 : 0.6}>
+    <group position={point.point} scale={compact ? 0.35 : 0.6}>
       <Box args={[0.2, 0.2, 0.2]} position={[0, 0, -0.1]} scale={[1 - diff, 1 - diff, 1 - diff]}>
         <meshBasicMaterial color="white" wireframe />
         <Edges color="white" lineWidth={1.5} />
@@ -52,7 +52,7 @@ const TimelinePoint = ({ point, diff }: { point: WorkTimelinePoint, diff: number
             <Text {...titleProps} fontSize={0.5} maxWidth={3} position={[0, -diff / 2, 0]}>
               {point.title}
             </Text>
-            <Text {...textProps} fontSize={0.2} position={[0, -0.4 - diff, 0]}>
+            <Text {...textProps} font="/Cafe24Oneprettynight-v2.0.woff" fontSize={0.26} position={[0, -0.4 - diff, 0]}>
               {point.subtitle}
             </Text>
           </group>
@@ -64,6 +64,7 @@ const TimelinePoint = ({ point, diff }: { point: WorkTimelinePoint, diff: number
 
 const Timeline = ({ progress }: { progress: number }) => {
   const { camera } = useThree();
+  const compact = useThree(state => state.size.width < state.size.height);
   const isActive = usePortalStore((state) => state.activePortalId === 'work');
   const timeline = useMemo(() => WORK_TIMELINE, []);
 
@@ -73,13 +74,14 @@ const Timeline = ({ progress }: { progress: number }) => {
   const visibleTimelinePoints = useMemo(() => timeline.slice(0, Math.max(1, Math.round(progress * (timeline.length - 1) + 1))), [timeline, progress]);
 
   const [visibleDashedCurvePoints, setVisibleDashedCurvePoints] = useState<THREE.Vector3[]>([]);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useFrame((_, delta) => {
     if (isActive) {
       const position = curve.getPoint(progress);
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, (isMobile ? -1 : -2) + position.x, 4, delta);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, -39 + position.z, 4, delta);
+      const side = timeline[Math.round(progress * (timeline.length - 1))].position;
+      const offset = compact ? (side === 'left' ? -0.55 : 0.55) : 0;
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, (isMobile ? -1 : -2) + position.x + offset, 4, delta);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, (compact ? -38.25 : -39) + position.z, 4, delta);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, 13 - position.y, 4, delta);
     }
   });
@@ -103,23 +105,17 @@ const Timeline = ({ progress }: { progress: number }) => {
       }, 0);
     }
 
+    setVisibleDashedCurvePoints([]);
     if (isActive) {
-      let i = 0;
-      clearInterval(intervalRef.current!);
-      setTimeout(() => {
-        intervalRef.current = setInterval(() => {
-          const p = i++ / 100;
-          setVisibleDashedCurvePoints(curvePoints.slice(0, Math.max(1, Math.ceil(p * curvePoints.length))));
-          if (i > 100 && intervalRef.current) clearInterval(intervalRef.current);
-        }, 10);
-      }, 1000);
-    } else {
-      setVisibleDashedCurvePoints([]);
-      clearInterval(intervalRef.current!);
+      const line = { length: 0 };
+      tl.to(line, {
+        length: curvePoints.length,
+        duration: 1,
+        onUpdate: () => setVisibleDashedCurvePoints(curvePoints.slice(0, Math.floor(line.length))),
+      }, 1);
     }
-
-    return () => clearInterval(intervalRef.current!);
-  }, [isActive]);
+    return () => { tl.kill(); };
+  }, [isActive, curvePoints]);
 
   return (
     <group position={[0, -0.1, -0.1]}>
@@ -137,7 +133,7 @@ const Timeline = ({ progress }: { progress: number }) => {
       <group ref={groupRef}>
         {visibleTimelinePoints.map((point, i) => {
           const diff = Math.min(2 * Math.max(i - (progress * (timeline.length - 1)), 0), 1);
-          return <TimelinePoint point={point} key={i} diff={diff} />;
+          return <TimelinePoint point={point} key={i} diff={diff} compact={compact} />;
         })}
       </group>
     </group>

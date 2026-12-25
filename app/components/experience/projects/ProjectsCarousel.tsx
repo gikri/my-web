@@ -18,12 +18,7 @@ const ProjectsCarousel = ({ position = [0, 0, 0], rotation = [0, 0, 0] }: Carous
     if (!isActive) setActiveId(null);
   }, [isActive]);
 
-  const onClick = (id: number) => {
-    if (!isMobile) return;
-    setActiveId(id === activeId ? null : id);
-  };
-
-  const tiles = useMemo(() => {
+  const gridLayout = useMemo(() => {
     // PC 2x2 Grid Layout
     const PC_GRID_LAYOUT = [
       { position: [-4.5, -8.5, 2] as [number, number, number], rotation: [0, Math.PI / 12, 0] as [number, number, number] },
@@ -40,29 +35,25 @@ const ProjectsCarousel = ({ position = [0, 0, 0], rotation = [0, 0, 0] }: Carous
       { position: [2.5, .5, 2] as [number, number, number],   rotation: [0, -Math.PI / 16, 0] as [number, number, number] },
     ];
 
-    const GRID_LAYOUT = isMobile ? MOBILE_GRID_LAYOUT : PC_GRID_LAYOUT;
+    return isMobile ? MOBILE_GRID_LAYOUT : PC_GRID_LAYOUT;
+  }, []);
 
-    const middleIndex = 1; // Arbitrary center for animation delay calculation
-
-    return PROJECTS.map((project, i) => {
-      // Fallback just in case there are fewer or more than 4 items
-      const layout = GRID_LAYOUT[i] || { position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] };
-
-      return (
-        <ProjectTile
-          key={i}
-          project={project}
-          index={i}
-          middleIndex={middleIndex}
-          position={layout.position}
-          rotation={layout.rotation}
-          activeId={activeId}
-          onClick={() => onClick(i)}
-          expandDirection={i === 1 || i === 3 ? "down" : "up"}
-        />
-      );
-    });
-  }, [activeId, isActive]);
+  const tiles = PROJECTS.map((project, i) => {
+    const layout = gridLayout[i] || { position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] };
+    return (
+      <ProjectTile
+        key={i}
+        project={project}
+        index={i}
+        middleIndex={1}
+        position={layout.position}
+        rotation={layout.rotation}
+        activeId={activeId}
+        onClick={() => setActiveId(activeId === i ? null : i)}
+        expandDirection={i === 1 || i === 3 ? "down" : "up"}
+      />
+    );
+  });
 
   return (
     <group position={position} rotation={rotation}>

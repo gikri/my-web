@@ -1,52 +1,17 @@
-// import "react-crud-icons/dist/react-crud-icons.css";
+import { useThemeStore } from "@stores";
+import Image from "next/image";
+import { useEffect } from "react";
 
-import { useGSAP } from "@gsap/react";
-import { usePortalStore, useThemeStore } from "@stores";
-import gsap from "gsap";
-import Image from 'next/image';
-import { useEffect, useRef, useState } from "react";
-import { isMobile } from "react-device-detect";
-
-const ThemeSwitcher = () => {
-  const themeSwitcherRef = useRef<HTMLDivElement>(null);
+export default function ThemeSwitcher() {
   const { nextTheme, theme } = useThemeStore();
-  const isActive = usePortalStore((state) => state.activePortalId);
-  const [positionClass, setPositionClass] = useState<string>('top-4 right-4 sm:top-6 sm:right-6');
-  const toggleTheme = () => nextTheme();
-
-  useGSAP(() => {
-    gsap.to(themeSwitcherRef.current, {
-      opacity: isActive ? 0 : 1,
-      duration: 1,
-      delay: isActive ? 0 : 0.5,
-    });
-  }, [isActive]);
-
   useEffect(() => {
-    setPositionClass(isMobile ? 'top-3 right-3' : 'top-6 right-6');
-  }, [isMobile]);
-
-  useEffect(() => {
-    const metaThemeColor = document.querySelector('meta[name="theme-color"]')
-
-    if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme.color);
-    }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.color);
   }, [theme.color]);
 
   return (
-    <div className={`fixed ${positionClass}`} ref={themeSwitcherRef} style={{ opacity: 0, zIndex: 20 }}>
-      <div className="flex items-center justify-center gap-2">
-        <button
-          className="hover:cursor-pointer p-2 rounded-full hover:bg-white/10 transition-colors focus:outline-none"
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-        >
-          <Image src="/icons/night-mode.svg" width={24} height={24} alt="night mode" loading="lazy" />
-        </button>
-      </div>
-    </div>
+    <button className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 p-2.5 rounded-full hover:bg-white/10"
+      onClick={nextTheme} aria-label="어두운 테마" aria-pressed={theme.type === 'dark'}>
+      <Image src="/icons/night-mode.svg" width={24} height={24} alt="" />
+    </button>
   );
-};
-
-export default ThemeSwitcher;
+}

@@ -16,7 +16,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-vh-100 text-center px-4" style={{ height: '100vh', backgroundColor: '#fff0f0' }}>
+    <div className="flex flex-col items-center justify-center min-h-screen min-h-dvh text-center p-4 text-gray-950 bg-[#fff0f0]">
       <h1 className="text-4xl font-bold mb-4" style={{ fontFamily: 'var(--font-soria)' }}>Something went wrong!</h1>
       <p className="text-gray-600 mb-8 max-w-md" style={{ fontFamily: 'var(--font-vercetti)' }}>
         An unexpected error occurred. We have been notified and are working on it.
