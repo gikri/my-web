@@ -73,7 +73,7 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
       }
       await phone.waitFor({ timeout: 15000 })
       assert.match(await phone.innerText(), /010-5176-7334/)
-      assert.equal(await page.locator('canvas').count(), mode === '3d' ? 1 : 0)
+      assert.equal(await page.locator('canvas').count(), mode === '3d' ? 2 : 0)
       if (mode === '3d') {
         assert.ok(models.includes('/models/anime-class-room-mobile.glb'))
         assert.ok(models.includes('/models/space_boi-transformed.glb'))
@@ -89,10 +89,16 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
             await page.getByText('To Be Continued').waitFor()
           } else {
             const card = page.getByRole('button', { name: '오늘의 식탁', exact: true })
+            await page.waitForTimeout(1600) // Let the initial portal entrance finish.
             await card.press('Enter')
             await page.getByText(/Cloudflare D1/).waitFor()
             await page.getByRole('button', { name: '다음 프로젝트' }).tap()
-            await page.getByRole('button', { name: '하루 한 문답' }).waitFor({ state: 'attached' })
+            const nextCard = page.getByRole('button', { name: '하루 한 문답' })
+            await nextCard.waitFor({ state: 'attached' })
+            // The lower-left card should already be tappable on the new page.
+            await page.waitForTimeout(200)
+            await page.touchscreen.tap(115, 475)
+            await page.getByRole('button', { name: '하루 한 문답', expanded: true }).waitFor({ state: 'attached', timeout: 1000 })
             await page.getByRole('button', { name: '이전 프로젝트' }).tap()
             assert.equal(await card.getAttribute('aria-expanded'), 'false')
           }
@@ -100,8 +106,12 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
           await page.locator('.close').waitFor({ state: 'detached' })
           await phone.waitFor()
         }
-        await page.getByRole('button', { name: '3D 갤러리' }).click({ timeout: 4000 })
         const gallery = page.getByRole('region', { name: '3D 갤러리' })
+        await gallery.locator('canvas').waitFor({ timeout: 5000 })
+        await gallery.getByRole('status').waitFor({ state: 'hidden' })
+        assert.ok(models.includes('/models/wanderer_above_the_sea_of_fog.glb'))
+        const canvas = await gallery.locator('canvas').elementHandle()
+        await page.getByRole('button', { name: '3D 갤러리' }).click({ timeout: 4000 })
         for (const [i, title] of ['Wanderer above the Sea of Fog', 'The Persistence of Memory', 'Need Some Space?'].entries()) {
           if (i) await gallery.getByRole('button', { name: '다음 작품' }).click()
           await page.waitForFunction(step => {
@@ -116,6 +126,9 @@ for (const mode of ['webgl1', 'reduced', '3d']) {
         }
         await gallery.getByRole('button', { name: '경력과 프로젝트로 돌아가기' }).click()
         await page.waitForFunction(() => window.scrollY === 0)
+        await gallery.getByRole('heading', { name: 'Wanderer above the Sea of Fog' }).waitFor()
+        await gallery.getByRole('status').waitFor({ state: 'hidden' })
+        assert.ok(await canvas.evaluate(el => el.isConnected))
         await page.getByText('목록 보기').click()
         await page.getByText('3D로 보기').click()
         await page.locator('[aria-label="3D 포트폴리오"]').waitFor()

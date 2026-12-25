@@ -36,9 +36,9 @@ export default function ScrollWrapper({ children }: { children: React.ReactNode 
 
   useFrame(({ camera, pointer }, delta) => {
     if (portal || !(camera instanceof THREE.PerspectiveCamera)) return;
-    const turn = data.range(0, 0.3);
+    const turn = THREE.MathUtils.smoothstep(data.offset, 0, 0.3);
     const descent = data.range(0.3, 0.5);
-    const gallery = data.range(0.8, 0.2);
+    const gallery = THREE.MathUtils.smoothstep(data.offset, 0.8, 1);
     // Keep both portal edges and the heading inside the camera on narrow screens.
     const halfWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
     const distance = Math.max(5.6, (isMobile ? 2.5 : 4.7) / halfWidth + 0.5);

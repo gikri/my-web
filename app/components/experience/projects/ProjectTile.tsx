@@ -1,7 +1,7 @@
 import { Edges, Text } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 import * as THREE from "three";
 
@@ -27,11 +27,12 @@ const ProjectTile = ({ project, index, middleIndex, position, rotation, activeId
   const invalidate = useThree(state => state.invalidate);
   const entranceRef = useRef<THREE.Group>(null);
   const projectRef = useRef<THREE.Group>(null);
+  const previousProject = useRef(project);
   const [pointerOver, setPointerOver] = useState(false);
   const isProjectSectionActive = usePortalStore((state) => state.activePortalId === "projects");
   const hovered = isProjectSectionActive && (activeId === index || (activeId === null && pointerOver));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!projectRef.current) return;
 
     const [mesh, title, label, textBox, stack] = projectRef.current.children;
@@ -78,8 +79,13 @@ const ProjectTile = ({ project, index, middleIndex, position, rotation, activeId
     animation
       .to(stack.scale, { x: hovered ? 1 : 0, y: hovered ? 1 : 0 }, 0)
       .to(stack.position, { y: isUp ? -0.58 : -2.58 }, 0);
+    // A reused slot must not show the new project inside the old expanded card.
+    if (previousProject.current !== project) {
+      animation.progress(1);
+      previousProject.current = project;
+    }
     return () => { animation.kill(); };
-  }, [hovered, position, rotation, expandDirection, invalidate]);
+  }, [project, hovered, position, rotation, expandDirection, invalidate]);
 
   useEffect(() => {
     const group = entranceRef.current;

@@ -38,7 +38,7 @@ const ProjectsCarousel = ({ page, activeId, onSelect, position = [0, 0, 0], rota
     const layout = gridLayout[i];
     return (
       <ProjectTile
-        key={project.title}
+        key={i}
         project={project}
         index={i}
         middleIndex={1}

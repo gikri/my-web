@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { MathUtils, Points } from "three";
 import Preloader from "../common/Preloader";
 import { SceneBoundary } from "../common/WebGLCheck";
@@ -26,29 +26,44 @@ const works = [
   },
 ];
 
-function Artwork({ index, offset }: { index: number; offset: number }) {
+const modelUrl = (index: number) => "/models/" + works[index].file + ".glb";
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function scrollGallery(top: number) {
+  window.scrollTo({ top, behavior: reducedMotion() ? "instant" : "smooth" });
+}
+
+function Artwork({ index, progress }: { index: number; progress: RefObject<number> }) {
   const work = works[index];
-  const { scene, nodes } = useGLTF("/models/" + work.file + ".glb");
-  const angle = useRef(work.angle - 0.14);
+  const { scene, nodes } = useGLTF(modelUrl(index));
+  const angle = useRef(work.angle);
+  const tilt = useRef(0);
   const gl = useThree(state => state.gl);
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
     const draw = () => invalidate();
     gl.domElement.addEventListener("pointermove", draw);
-    return () => gl.domElement.removeEventListener("pointermove", draw);
+    window.addEventListener("scroll", draw, { passive: true });
+    return () => {
+      gl.domElement.removeEventListener("pointermove", draw);
+      window.removeEventListener("scroll", draw);
+    };
   }, [gl, invalidate]);
   useFrame(({ camera, pointer, size }, dt) => {
     const [x, y, z] = work.center;
     const radius = work.radius * Math.max(1, Math.min(1.6, size.height / size.width));
+    const offset = MathUtils.clamp(progress.current - index, -1, 0.5);
     const target = work.angle + offset * 0.36 + pointer.x * 0.21;
-    angle.current = MathUtils.damp(angle.current, target, 5, Math.min(dt, 0.05));
+    const delta = Math.min(dt, 0.05);
+    angle.current = MathUtils.damp(angle.current, target, 7, delta);
+    tilt.current = MathUtils.damp(tilt.current, pointer.y, 7, delta);
     camera.position.set(
       x + radius * Math.sin(angle.current),
-      work.height + pointer.y * radius * 0.04,
+      work.height + tilt.current * radius * 0.04,
       z + radius * Math.cos(angle.current),
     );
     camera.lookAt(x, y, z);
-    if (Math.abs(angle.current - target) > 0.001) invalidate();
+    if (Math.abs(angle.current - target) > 0.001 || Math.abs(tilt.current - pointer.y) > 0.005) invalidate();
   });
   const stars = nodes.Object_2;
   if (stars instanceof Points) return (
@@ -61,15 +76,29 @@ function Artwork({ index, offset }: { index: number; offset: number }) {
 
 export default function Gallery({ onCover }: { onCover: (covered: boolean) => void }) {
   const rail = useRef<HTMLElement>(null);
-  const [progress, setProgress] = useState(-1);
+  const progress = useRef(-1);
+  const [position, setPosition] = useState(-1);
+  const step = Math.max(0, position);
+  const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(-1);
   const [failed, setFailed] = useState<number | null>(null);
-  const index = Math.max(0, Math.round(progress));
   const current = works[index];
   const ready = useCallback(() => setLoaded(index), [index]);
   const lost = useCallback(() => setFailed(index), [index]);
-  const visible = progress > -0.99;
-  const loading = visible && failed !== index && loaded !== index;
+  const loading = failed !== index && loaded !== index;
+
+  useEffect(() => {
+    if (position !== index || loaded !== index || index + 1 >= works.length) return;
+    const timer = window.setTimeout(() => useGLTF.preload(modelUrl(index + 1)), 250);
+    return () => window.clearTimeout(timer);
+  }, [position, index, loaded]);
+
+  useEffect(() => {
+    if (step === index) return;
+    if (reducedMotion()) return setIndex(step);
+    const timer = window.setTimeout(() => setIndex(step), 120);
+    return () => window.clearTimeout(timer);
+  }, [step, index]);
 
   useEffect(() => {
     if (!loading) return;
@@ -80,18 +109,25 @@ export default function Gallery({ onCover }: { onCover: (covered: boolean) => vo
   useEffect(() => {
     const section = rail.current;
     if (!section) return;
+    let height: number;
+    let start: number;
     const sync = () => {
-      const height = section.clientHeight / works.length;
-      const top = section.getBoundingClientRect().top;
-      setProgress(MathUtils.clamp(-top / height, -1, works.length - 1));
-      onCover(top <= 1);
+      const next = MathUtils.clamp((window.scrollY - start) / height, -1, works.length - 1);
+      progress.current = next;
+      setPosition(next === -1 ? -1 : Math.max(0, Math.round(next)));
+      onCover(window.scrollY >= start - 1);
     };
-    sync();
+    const resize = () => {
+      height = section.clientHeight / works.length;
+      start = section.offsetTop;
+      sync();
+    };
+    resize();
     window.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
+    window.addEventListener("resize", resize);
     return () => {
       window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
+      window.removeEventListener("resize", resize);
       onCover(false);
     };
   }, [onCover]);
@@ -99,15 +135,15 @@ export default function Gallery({ onCover }: { onCover: (covered: boolean) => vo
   const go = (step: number) => {
     const section = rail.current;
     if (!section) return;
-    window.scrollTo({ top: section.offsetTop + step * section.clientHeight / works.length, behavior: "smooth" });
+    scrollGallery(section.offsetTop + step * section.clientHeight / works.length);
   };
   return (
     <section ref={rail} className="art-rail" style={{ height: `${works.length * 100}dvh` }} aria-label="3D 갤러리">
-      <div className="art-stage">
-        {visible && failed !== index && <SceneBoundary onFailure={lost}>
+      <div className="art-stage" data-switching={step !== index || loading}>
+        {failed !== index && <SceneBoundary onFailure={lost}>
           <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ fov: 38, near: 0.02, far: 1200 }}>
             <Suspense key={index} fallback={null}>
-              <Artwork index={index} offset={progress - index} />
+              <Artwork index={index} progress={progress} />
               <Preloader onReady={ready} onLost={lost} />
             </Suspense>
           </Canvas>

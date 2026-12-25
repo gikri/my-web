@@ -217,6 +217,9 @@ body, button, input {
   .art-caption h2 { margin: 4px 0; font-size: 30px; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .art-stage canvas { transition: opacity 280ms ease-out; }
+  .art-stage[data-switching="true"] canvas { opacity: 0; transition-duration: 120ms; }
+  .art-message[role="status"] { animation: reveal 200ms 350ms backwards; }
   .art-caption { animation: reveal 480ms ease-out; }
   @keyframes reveal { from { opacity: 0; transform: translateY(15px); } }
 }

@@ -12,7 +12,7 @@ import ThemeSwitcher from "./ThemeSwitcher";
 import ScrollWrapper from './ScrollWrapper';
 import Hero from '../hero';
 import Experience from '../experience';
-import Gallery from '../experience/gallery';
+import Gallery, { scrollGallery } from '../experience/gallery';
 import { ProjectNavigation } from '../experience/projects';
 import { WORK_TIMELINE } from '@constants';
 import { Intro } from "./WebGLCheck";
@@ -70,7 +70,7 @@ export default function Scene({ onList }: { onList: () => void }) {
             </nav>
             <div className="contacts absolute inset-x-4 z-10"><Footer /></div>
             <button className="gallery-link" aria-label="3D 갤러리"
-              onClick={() => window.scrollTo({ top: window.innerHeight, behavior: "smooth" })}>3D 갤러리 ↓</button>
+              onClick={() => scrollGallery(window.innerHeight)}>3D 갤러리 ↓</button>
           </>}
         </>}
         {portal === "work" && (
